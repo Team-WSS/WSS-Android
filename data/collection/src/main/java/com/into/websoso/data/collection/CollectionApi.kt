@@ -18,6 +18,7 @@ internal interface CollectionApi {
     suspend fun getPublicCollections(
         @Query("cursor") cursor: String?,
         @Query("size") size: Int,
+        @Query("sort") sort: String? = null,
     ): PublicCollectionPageResponseDto
 
     @GET("collections/{collectionId}")

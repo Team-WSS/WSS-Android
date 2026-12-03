@@ -55,7 +55,7 @@ internal class DefaultCollectionRepository
             getUserCollectionPage(userId = userId, cursor = null, size = PREVIEW_SIZE)
 
         override suspend fun getPublicCollectionPreview(): List<PublicCollection> =
-            api.getPublicCollections(cursor = null, size = PUBLIC_PREVIEW_SIZE).toCursorPage().items
+            api.getPublicCollections(cursor = null, size = PUBLIC_PREVIEW_SIZE, sort = "random").toCursorPage().items
 
         override suspend fun getCollection(
             collectionId: Long,
