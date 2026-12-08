@@ -8,3 +8,7 @@ plugins {
 android {
     setNamespace("core.common")
 }
+
+dependencies {
+    testImplementation(libs.junit)
+}

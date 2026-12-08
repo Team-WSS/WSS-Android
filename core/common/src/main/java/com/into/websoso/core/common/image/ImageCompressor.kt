@@ -3,6 +3,8 @@ package com.into.websoso.core.common.image
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +29,8 @@ class ImageCompressor
                 uris.mapNotNull { uri ->
                     runCatching {
                         val inputStream = context.contentResolver.openInputStream(uri)
-                        val bitmap = inputStream?.use { BitmapFactory.decodeStream(it) } ?: return@runCatching null
+                        val decoded = inputStream?.use { BitmapFactory.decodeStream(it) } ?: return@runCatching null
+                        val bitmap = decoded.applyOrientation(readExifOrientation(uri))
 
                         var quality = INITIAL_QUALITY
                         val outputStream = ByteArrayOutputStream()
@@ -51,6 +54,29 @@ class ImageCompressor
                     }.getOrNull()
                 }
             }
+
+        private fun readExifOrientation(uri: Uri): Int =
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    ExifInterface(inputStream).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL,
+                    )
+                }
+            }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+        private fun Bitmap.applyOrientation(exifOrientation: Int): Bitmap {
+            val transform = OrientationTransform.from(exifOrientation)
+            if (transform.isIdentity) return this
+
+            val matrix = Matrix().apply {
+                postRotate(transform.rotationDegrees.toFloat())
+                if (transform.isFlippedHorizontally) postScale(-1f, 1f)
+            }
+            val oriented = Bitmap.createBitmap(this, 0, 0, width, height, matrix, true)
+            if (oriented !== this) recycle()
+            return oriented
+        }
 
         companion object {
             private const val INITIAL_QUALITY: Int = 100
