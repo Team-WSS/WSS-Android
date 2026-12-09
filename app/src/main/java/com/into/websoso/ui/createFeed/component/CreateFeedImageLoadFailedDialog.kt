@@ -29,8 +29,8 @@ import com.into.websoso.core.designsystem.theme.Black
 import com.into.websoso.core.designsystem.theme.Gray300
 import com.into.websoso.core.designsystem.theme.Gray50
 import com.into.websoso.core.designsystem.theme.Primary100
-import com.into.websoso.core.designsystem.theme.White
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
+import com.into.websoso.core.designsystem.theme.White
 import com.into.websoso.core.resource.R.drawable.ic_novel_detail_warning
 import com.into.websoso.core.resource.R.string.create_feed_image_load_failed_exit
 import com.into.websoso.core.resource.R.string.create_feed_image_load_failed_retry
