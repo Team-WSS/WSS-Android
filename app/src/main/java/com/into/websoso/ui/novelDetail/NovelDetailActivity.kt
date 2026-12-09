@@ -68,8 +68,8 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     private val novelDetailViewModel by viewModels<NovelDetailViewModel>()
     private val novelInfoViewModel by viewModels<NovelInfoViewModel>()
     private val novelFeedViewModel by viewModels<NovelFeedViewModel>()
-    private var _novelDetailMenuPopupBinding: MenuNovelDetailPopupBinding? = null
-    private val novelDetailMenuPopupBinding get() = _novelDetailMenuPopupBinding ?: error("")
+    private var menuPopupBindingOrNull: MenuNovelDetailPopupBinding? = null
+    private val novelDetailMenuPopupBinding get() = menuPopupBindingOrNull ?: error("")
     private val novelDetailToolTipBinding: ItemNovelDetailTooltipBinding by lazy {
         ItemNovelDetailTooltipBinding.inflate(layoutInflater)
     }
@@ -139,7 +139,7 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     }
 
     private fun setupPopupBinding() {
-        _novelDetailMenuPopupBinding = MenuNovelDetailPopupBinding.inflate(layoutInflater)
+        menuPopupBindingOrNull = MenuNovelDetailPopupBinding.inflate(layoutInflater)
         novelDetailMenuPopupBinding.novelDetailViewModel = novelDetailViewModel
         novelDetailMenuPopupBinding.reportError = ::navigateToReportError
         novelDetailMenuPopupBinding.deleteUserNovel = ::showDeleteUserNovelAlertDialog

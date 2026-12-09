@@ -38,6 +38,7 @@ class NovelDetailViewModel
         val isNovelNotificationEnabled: LiveData<Boolean> get() = _isNovelNotificationEnabled
 
         private val libraryCheckpoint = LibraryChanges.checkpoint()
+
         // If the process was recreated, it lost the previous process's in-flight writes.
         private val restoredDetail = savedStateHandle.contains(DETAIL_OPENED)
         private val _backResult = MutableLiveData<Boolean?>()

@@ -306,24 +306,25 @@ class UpdatedFeedRepository
         ) {
             updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
 
-            LibraryChanges.asyncWrite(scope) {
-                feedApi.putFeed(
-                    feedId = feedId,
-                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                        target = FeedRequestDto(
-                            feedContent = editedFeed,
-                            novelId = novelId,
-                            isSpoiler = isSpoiler,
-                            isPublic = isPublic,
+            LibraryChanges
+                .asyncWrite(scope) {
+                    feedApi.putFeed(
+                        feedId = feedId,
+                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                            target = FeedRequestDto(
+                                feedContent = editedFeed,
+                                novelId = novelId,
+                                isSpoiler = isSpoiler,
+                                isPublic = isPublic,
+                            ),
+                            partName = PART_NAME_FEED,
+                            fileName = FILE_NAME_FEED_JSON,
                         ),
-                        partName = PART_NAME_FEED,
-                        fileName = FILE_NAME_FEED_JSON,
-                    ),
-                    images = images.map { multiPartMapper.formatToMultipart(it) },
-                )
-            }.invokeOnCompletion { error ->
-                if (error != null) Log.e("UpdatedFeedRepository", "Failed to sync edited feed", error)
-            }
+                        images = images.map { multiPartMapper.formatToMultipart(it) },
+                    )
+                }.invokeOnCompletion { error ->
+                    if (error != null) Log.e("UpdatedFeedRepository", "Failed to sync edited feed", error)
+                }
         }
 
         /**

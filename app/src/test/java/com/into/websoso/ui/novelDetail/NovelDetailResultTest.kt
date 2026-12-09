@@ -64,118 +64,127 @@ class NovelDetailResultTest {
     }
 
     @Test
-    fun `reading unrelated writes and failed writes return unchanged`() = runTest(dispatcher) {
-        val detail = detail()
-        assertEquals(42, LibraryChanges.write(affectsLibrary = false) { 42 })
-        val rejection = HttpException(Response.error<Unit>(403, "".toResponseBody()))
-        assertTrue(runCatching { LibraryChanges.write { throw rejection } }.isFailure)
-        detail.returnToCaller()
-        runCurrent()
-        assertEquals(false, detail.backResult.value)
-    }
-
-    @Test
-    fun `lost response returns unknown until a write is confirmed`() = runTest(dispatcher) {
-        val detail = detail()
-        assertTrue(runCatching { LibraryChanges.write { throw IOException() } }.isFailure)
-        detail.returnToCaller()
-        runCurrent()
-        assertTrue(detail.backResult.isInitialized)
-        assertNull(detail.backResult.value)
-
-        LibraryChanges.write { Unit }
-        detail.returnToCaller()
-        runCurrent()
-        assertEquals(true, detail.backResult.value)
-    }
-
-    @Test
-    fun `back waits for a second write started while the first is pending`() = runTest(dispatcher) {
-        val detail = detail()
-        val first = LibraryChanges.asyncWrite(this) { awaitCancellation() }
-        detail.returnToCaller()
-        runCurrent()
-        assertFalse(detail.backResult.isInitialized)
-
-        val response = CompletableDeferred<Unit>()
-        LibraryChanges.asyncWrite(this) { response.await() }
-        first.cancelAndJoin()
-        runCurrent()
-        assertFalse(detail.backResult.isInitialized)
-
-        response.complete(Unit)
-        runCurrent()
-        assertEquals(true, detail.backResult.value)
-    }
-
-    @Test
-    fun `cancelling an in-flight write while waiting for back returns unknown`() = runTest(dispatcher) {
-        val detail = detail()
-        val write = LibraryChanges.asyncWrite(this) { awaitCancellation() }
-        detail.returnToCaller()
-        runCurrent()
-        write.cancelAndJoin()
-        runCurrent()
-        assertTrue(detail.backResult.isInitialized)
-        assertNull(detail.backResult.value)
-    }
-
-    @Test
-    fun `back does not wait for a write that started before opening the detail`() = runTest(dispatcher) {
-        val response = CompletableDeferred<Unit>()
-        val previousWrite = LibraryChanges.asyncWrite(this) { response.await() }
-        val detail = detail()
-        detail.returnToCaller()
-        runCurrent()
-        assertEquals(false, detail.backResult.value)
-        previousWrite.cancel()
-    }
-
-    @Test
-    fun `failed background edit leaves the feed repository scope available for the next edit`() = runTest(dispatcher) {
-        val scope = CoroutineScope(dispatcher + SupervisorJob())
-        try {
+    fun `reading unrelated writes and failed writes return unchanged`() =
+        runTest(dispatcher) {
             val detail = detail()
-            val failure = LibraryChanges.asyncWrite(scope) { throw IOException() }
-            assertTrue(runCatching { failure.await() }.isFailure)
-            LibraryChanges.asyncWrite(scope) { Unit }.await()
+            assertEquals(42, LibraryChanges.write(affectsLibrary = false) { 42 })
+            val rejection = HttpException(Response.error<Unit>(403, "".toResponseBody()))
+            assertTrue(runCatching { LibraryChanges.write { throw rejection } }.isFailure)
+            detail.returnToCaller()
+            runCurrent()
+            assertEquals(false, detail.backResult.value)
+        }
+
+    @Test
+    fun `lost response returns unknown until a write is confirmed`() =
+        runTest(dispatcher) {
+            val detail = detail()
+            assertTrue(runCatching { LibraryChanges.write { throw IOException() } }.isFailure)
+            detail.returnToCaller()
+            runCurrent()
+            assertTrue(detail.backResult.isInitialized)
+            assertNull(detail.backResult.value)
+
+            LibraryChanges.write { Unit }
             detail.returnToCaller()
             runCurrent()
             assertEquals(true, detail.backResult.value)
-        } finally {
-            scope.cancel()
         }
-    }
 
     @Test
-    fun `restored detail with no known write returns unknown`() = runTest(dispatcher) {
-        val state = SavedStateHandle()
-        detail(state)
-        val restored = detail(state)
-        restored.returnToCaller()
-        runCurrent()
-        assertTrue(restored.backResult.isInitialized)
-        assertNull(restored.backResult.value)
-    }
+    fun `back waits for a second write started while the first is pending`() =
+        runTest(dispatcher) {
+            val detail = detail()
+            val first = LibraryChanges.asyncWrite(this) { awaitCancellation() }
+            detail.returnToCaller()
+            runCurrent()
+            assertFalse(detail.backResult.isInitialized)
 
-    private fun detail(state: SavedStateHandle = SavedStateHandle()) = NovelDetailViewModel(
-        state,
-        NotificationRepository(unused()),
-        NovelRepository(unused()),
-        UserNovelRepository(unused()),
-        UserRepository(
-            unused(),
-            object : DataStore<Preferences> {
-                override val data = emptyFlow<Preferences>()
+            val response = CompletableDeferred<Unit>()
+            LibraryChanges.asyncWrite(this) { response.await() }
+            first.cancelAndJoin()
+            runCurrent()
+            assertFalse(detail.backResult.isInitialized)
 
-                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = error("Unused")
-            },
-        ),
-        GetNovelNotificationSettingUseCase(NovelNotificationRepository(unused())),
-    )
+            response.complete(Unit)
+            runCurrent()
+            assertEquals(true, detail.backResult.value)
+        }
 
-    private inline fun <reified T> unused(): T = Proxy.newProxyInstance(
-        T::class.java.classLoader,
-        arrayOf(T::class.java),
-    ) { _, method, _ -> error("Unexpected call: ${method.name}") } as T
+    @Test
+    fun `cancelling an in-flight write while waiting for back returns unknown`() =
+        runTest(dispatcher) {
+            val detail = detail()
+            val write = LibraryChanges.asyncWrite(this) { awaitCancellation() }
+            detail.returnToCaller()
+            runCurrent()
+            write.cancelAndJoin()
+            runCurrent()
+            assertTrue(detail.backResult.isInitialized)
+            assertNull(detail.backResult.value)
+        }
+
+    @Test
+    fun `back does not wait for a write that started before opening the detail`() =
+        runTest(dispatcher) {
+            val response = CompletableDeferred<Unit>()
+            val previousWrite = LibraryChanges.asyncWrite(this) { response.await() }
+            val detail = detail()
+            detail.returnToCaller()
+            runCurrent()
+            assertEquals(false, detail.backResult.value)
+            previousWrite.cancel()
+        }
+
+    @Test
+    fun `failed background edit leaves the feed repository scope available for the next edit`() =
+        runTest(dispatcher) {
+            val scope = CoroutineScope(dispatcher + SupervisorJob())
+            try {
+                val detail = detail()
+                val failure = LibraryChanges.asyncWrite(scope) { throw IOException() }
+                assertTrue(runCatching { failure.await() }.isFailure)
+                LibraryChanges.asyncWrite(scope) { Unit }.await()
+                detail.returnToCaller()
+                runCurrent()
+                assertEquals(true, detail.backResult.value)
+            } finally {
+                scope.cancel()
+            }
+        }
+
+    @Test
+    fun `restored detail with no known write returns unknown`() =
+        runTest(dispatcher) {
+            val state = SavedStateHandle()
+            detail(state)
+            val restored = detail(state)
+            restored.returnToCaller()
+            runCurrent()
+            assertTrue(restored.backResult.isInitialized)
+            assertNull(restored.backResult.value)
+        }
+
+    private fun detail(state: SavedStateHandle = SavedStateHandle()) =
+        NovelDetailViewModel(
+            state,
+            NotificationRepository(unused()),
+            NovelRepository(unused()),
+            UserNovelRepository(unused()),
+            UserRepository(
+                unused(),
+                object : DataStore<Preferences> {
+                    override val data = emptyFlow<Preferences>()
+
+                    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = error("Unused")
+                },
+            ),
+            GetNovelNotificationSettingUseCase(NovelNotificationRepository(unused())),
+        )
+
+    private inline fun <reified T> unused(): T =
+        Proxy.newProxyInstance(
+            T::class.java.classLoader,
+            arrayOf(T::class.java),
+        ) { _, method, _ -> error("Unexpected call: ${method.name}") } as T
 }
