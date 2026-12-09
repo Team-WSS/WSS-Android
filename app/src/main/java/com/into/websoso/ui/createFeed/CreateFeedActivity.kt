@@ -221,6 +221,10 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
             binding.tvCreateFeedCharactersCount.text =
                 getString(tv_create_feed_characters_count, it.length)
         }
+        // 기존 사진을 다 불러오기 전에는 남은 장수를 알 수 없어 사진 추가 버튼을 끈다.
+        createFeedViewModel.existingImagesState.collectWithLifecycle(this) { state ->
+            binding.ivCreateFeedImage.isEnabled = state.isReady
+        }
     }
 
     private fun setupEventCollectors() {

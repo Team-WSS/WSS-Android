@@ -6,6 +6,10 @@ import android.net.Uri
  * 피드 수정 화면에서 서버에 이미 있던 사진의 불러오기 상태입니다.
  */
 sealed interface ExistingImagesState {
+    /** 기존 사진을 다 불러왔거나 불러올 사진이 없어, 저장하거나 사진을 추가할 수 있는 상태인지 여부입니다. */
+    val isReady: Boolean
+        get() = this == None || this is Loaded
+
     /** 새 글 작성이라 불러올 기존 사진이 없습니다. */
     data object None : ExistingImagesState
 

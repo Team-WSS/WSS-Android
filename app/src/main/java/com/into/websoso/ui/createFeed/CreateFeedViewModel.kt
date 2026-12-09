@@ -64,13 +64,12 @@ class CreateFeedViewModel
         private var novelId: Long? = null
         private var searchedText = ""
         private var existingImagesFeedId: Long? = null
-        private var expectedExistingImageCount = 0
 
         /**
-         * 더 첨부할 수 있는 사진 수입니다. 아직 불러오지 못한 기존 사진도 자리를 차지합니다.
+         * 더 첨부할 수 있는 사진 수입니다. 기존 사진을 다 불러오기 전에는 기존 사진 수를 몰라 0입니다.
          */
         val remainingImageCount: Int
-            get() = MAX_IMAGE_COUNT - existingImageCount() - addedImages.size
+            get() = if (existingImagesState.value.isReady) MAX_IMAGE_COUNT - attachedImages.value.size else 0
 
         init {
             savedStateHandle.get<EditFeedModel>("FEED")?.let { feed ->
@@ -82,7 +81,6 @@ class CreateFeedViewModel
                 // 수정 모드면 진입점이 넘긴 사진 주소와 상관없이 항상 서버에서 기존 사진을 불러온다.
                 if (feed.feedId != DEFAULT_FEED_ID) {
                     existingImagesFeedId = feed.feedId
-                    expectedExistingImageCount = feed.imageUrls.size
                     loadExistingImages(feed.feedId)
                 }
             }
@@ -115,8 +113,6 @@ class CreateFeedViewModel
          */
         private suspend fun downloadAndCompressExistingImages(feedId: Long): List<Uri> {
             val imageUrls = feedRepository.fetchFeed(feedId).images
-            // 진입점이 사진 주소를 넘기지 않았을 수 있으므로, 남은 장수 계산은 서버의 사진 수를 따른다.
-            expectedExistingImageCount = imageUrls.size
             val downloadedImages = imageUrls.map { url ->
                 checkNotNull(feedRepository.downloadImage(url).getOrThrow()) { "기존 사진을 내려받지 못했습니다." }
             }
@@ -154,23 +150,13 @@ class CreateFeedViewModel
             _attachedImages.value = existingImagesState.value.loadedImages() + addedImages
         }
 
-        private fun existingImageCount(): Int =
-            when (val state = existingImagesState.value) {
-                ExistingImagesState.None -> 0
-                ExistingImagesState.Loading, ExistingImagesState.Failed -> expectedExistingImageCount
-                is ExistingImagesState.Loaded -> state.images.size
-            }
-
         private fun ExistingImagesState.loadedImages(): List<Uri> = (this as? ExistingImagesState.Loaded)?.images.orEmpty()
-
-        private fun ExistingImagesState.isSavable(): Boolean =
-            this == ExistingImagesState.None || this is ExistingImagesState.Loaded
 
         /**
          * 내용 입력 여부와 기존 사진 불러오기 상태를 확인하여 작성 완료 버튼의 활성화 상태를 갱신합니다.
          */
         private fun updateIsActivated() {
-            isActivated.value = content.value.isNullOrEmpty().not() && existingImagesState.value.isSavable()
+            isActivated.value = content.value.isNullOrEmpty().not() && existingImagesState.value.isReady
         }
 
         /**
@@ -203,7 +189,7 @@ class CreateFeedViewModel
          */
         fun editFeed(feedId: Long) {
             if (isUploading.value == true) return
-            if (!existingImagesState.value.isSavable()) return
+            if (!existingImagesState.value.isReady) return
             viewModelScope.launch {
                 runCatching {
                     _isUploading.value = true
@@ -339,8 +325,10 @@ class CreateFeedViewModel
 
         /**
          * 최대 이미지 개수를 초과하지 않는지 검증한 후 이미지 추가 프로세스를 진행합니다.
+         * 기존 사진을 다 불러오기 전에는 남은 장수를 알 수 없어 추가하지 않습니다.
          */
         fun addImages(newImages: List<Uri>) {
+            if (!existingImagesState.value.isReady) return
             if (remainingImageCount >= newImages.size) {
                 addCompressedImages(newImages)
             } else {
