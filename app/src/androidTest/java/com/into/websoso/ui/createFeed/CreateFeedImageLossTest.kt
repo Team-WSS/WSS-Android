@@ -242,8 +242,12 @@ class CreateFeedImageLossTest {
 
         server.releaseHeld()
         viewModel.awaitExistingImagesSettled()
-        val remainingAfterLoaded = viewModel.remainingImageCount
-        instrumentation.runOnMainSync { viewModel.addImages(localImageUris(remainingAfterLoaded)) }
+        // 상태와 첨부 목록은 메인 스레드에서 차례로 갱신되므로, 남은 장수도 메인 스레드에서 읽고 바로 추가한다.
+        var remainingAfterLoaded = 0
+        instrumentation.runOnMainSync {
+            remainingAfterLoaded = viewModel.remainingImageCount
+            viewModel.addImages(localImageUris(remainingAfterLoaded))
+        }
         val attachedAfterAdding = viewModel.awaitAttachedImageCount(CreateFeedViewModel.MAX_IMAGE_COUNT)
 
         // 남은 장수를 다 쓴 뒤의 추가는 받지 않는다.
