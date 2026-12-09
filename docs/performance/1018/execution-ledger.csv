@@ -1,0 +1,197 @@
+session,stage,block,run,condition,arm,capture_status,eligibility,reason
+preflight-01,seed,1,1,normal,C,ok,cache_unverified,stopped after cached input failed independent verification
+preflight-01,warmup,1,1,taste,A,ok,cache_unverified,stopped after cached input failed independent verification
+preflight-01,warmup,2,2,taste,B,ok,cache_unverified,stopped after cached input failed independent verification
+preflight-01,warmup,3,3,normal,C,ok,cache_unverified,stopped after cached input failed independent verification
+preflight-01,warmup,4,4,slow,C,ok,cache_unverified,stopped after cached input failed independent verification
+preflight-01,aa,1,1,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,1,2,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,2,3,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,2,4,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,3,5,slow,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,3,6,slow,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,4,7,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,aa,4,8,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,1,1,normal,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,1,2,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,1,3,normal,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,2,4,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,2,5,taste,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,2,6,taste,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,3,7,slow,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,3,8,slow,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,4,9,taste,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,4,10,taste,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,4,11,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,5,12,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,5,13,normal,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,5,14,normal,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,6,15,normal,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,6,16,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,6,17,normal,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,7,18,taste,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,7,19,taste,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,7,20,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,8,21,slow,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,8,22,slow,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,9,23,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,9,24,taste,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,9,25,taste,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,10,26,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,10,27,normal,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,10,28,normal,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,11,29,slow,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,11,30,slow,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,12,31,normal,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,12,32,normal,C,,not_run,stopped after cached input failed independent verification
+preflight-01,main,12,33,normal,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,13,34,taste,A,,not_run,stopped after cached input failed independent verification
+preflight-01,main,13,35,taste,B,,not_run,stopped after cached input failed independent verification
+preflight-01,main,13,36,taste,C,,not_run,stopped after cached input failed independent verification
+preflight-02,seed,1,1,normal,C,ok,preflight_only,
+preflight-02,warmup,1,1,taste,A,ok,preflight_only,
+preflight-02,warmup,2,2,taste,B,ok,preflight_only,
+preflight-02,warmup,3,3,normal,C,ok,preflight_only,
+preflight-02,warmup,4,4,slow,C,ok,preflight_only,
+preflight-02,aa,1,1,normal,B,ok,preflight_only,
+preflight-02,aa,1,2,normal,B,ok,preflight_only,
+preflight-02,aa,2,3,taste,B,ok,preflight_only,
+preflight-02,aa,2,4,taste,B,ok,preflight_only,
+preflight-02,aa,3,5,slow,B,invalid,invalid,missing:cover_frame
+preflight-02,aa,3,6,slow,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,aa,4,7,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,aa,4,8,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,1,1,normal,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,1,2,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,1,3,normal,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,2,4,taste,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,2,5,taste,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,2,6,taste,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,3,7,slow,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,3,8,slow,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,4,9,taste,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,4,10,taste,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,4,11,taste,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,5,12,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,5,13,normal,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,5,14,normal,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,6,15,normal,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,6,16,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,6,17,normal,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,7,18,taste,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,7,19,taste,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,7,20,taste,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,8,21,slow,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,8,22,slow,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,9,23,taste,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,9,24,taste,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,9,25,taste,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,10,26,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,10,27,normal,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,10,28,normal,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,11,29,slow,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,11,30,slow,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,12,31,normal,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,12,32,normal,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,12,33,normal,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,13,34,taste,A,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,13,35,taste,B,,not_run,incomplete A/A; primary cover frame after collection deadline
+preflight-02,main,13,36,taste,C,,not_run,incomplete A/A; primary cover frame after collection deadline
+session,seed,1,1,normal,C,ok,preflight_only,
+session,warmup,1,1,taste,A,invalid,invalid,auth_condition
+session,warmup,2,2,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,warmup,3,3,normal,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,warmup,4,4,slow,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,1,1,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,1,2,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,2,3,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,2,4,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,3,5,slow,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,3,6,slow,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,4,7,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,aa,4,8,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,1,1,normal,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,1,2,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,1,3,normal,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,2,4,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,2,5,taste,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,2,6,taste,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,3,7,slow,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,3,8,slow,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,4,9,taste,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,4,10,taste,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,4,11,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,5,12,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,5,13,normal,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,5,14,normal,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,6,15,normal,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,6,16,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,6,17,normal,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,7,18,taste,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,7,19,taste,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,7,20,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,8,21,slow,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,8,22,slow,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,9,23,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,9,24,taste,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,9,25,taste,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,10,26,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,10,27,normal,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,10,28,normal,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,11,29,slow,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,11,30,slow,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,12,31,normal,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,12,32,normal,C,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,12,33,normal,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,13,34,taste,A,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,13,35,taste,B,,not_run,recovery run missed fast authentication criterion; main not started
+session,main,13,36,taste,C,,not_run,recovery run missed fast authentication criterion; main not started
+final-retry,seed,1,1,normal,C,ok,preflight_only,
+final-retry,warmup,1,1,taste,A,ok,preflight_only,
+final-retry,warmup,2,2,taste,B,ok,preflight_only,
+final-retry,warmup,3,3,normal,C,ok,preflight_only,
+final-retry,warmup,4,4,slow,C,ok,preflight_only,
+final-retry,aa,1,1,normal,B,ok,aa_reference,
+final-retry,aa,1,2,normal,B,ok,aa_reference,
+final-retry,aa,2,3,taste,B,ok,aa_reference,
+final-retry,aa,2,4,taste,B,ok,aa_reference,
+final-retry,aa,3,5,slow,B,ok,aa_reference,
+final-retry,aa,3,6,slow,B,ok,aa_reference,
+final-retry,aa,4,7,normal,B,ok,aa_reference,
+final-retry,aa,4,8,normal,B,ok,aa_reference,
+final-retry,main,1,1,normal,A,ok,main_measurement,
+final-retry,main,1,2,normal,B,ok,main_measurement,
+final-retry,main,1,3,normal,C,ok,main_measurement,
+final-retry,main,2,4,taste,B,ok,main_measurement,
+final-retry,main,2,5,taste,C,ok,main_measurement,
+final-retry,main,2,6,taste,A,ok,main_measurement,
+final-retry,main,3,7,slow,B,ok,main_measurement,
+final-retry,main,3,8,slow,C,ok,main_measurement,
+final-retry,main,4,9,taste,C,ok,main_measurement,
+final-retry,main,4,10,taste,A,ok,main_measurement,
+final-retry,main,4,11,taste,B,ok,main_measurement,
+final-retry,main,5,12,normal,B,ok,main_measurement,
+final-retry,main,5,13,normal,A,ok,main_measurement,
+final-retry,main,5,14,normal,C,ok,main_measurement,
+final-retry,main,6,15,normal,C,ok,main_measurement,
+final-retry,main,6,16,normal,B,ok,main_measurement,
+final-retry,main,6,17,normal,A,ok,main_measurement,
+final-retry,main,7,18,taste,A,ok,main_measurement,
+final-retry,main,7,19,taste,C,ok,main_measurement,
+final-retry,main,7,20,taste,B,ok,main_measurement,
+final-retry,main,8,21,slow,C,ok,main_measurement,
+final-retry,main,8,22,slow,B,ok,main_measurement,
+final-retry,main,9,23,taste,B,ok,main_measurement,
+final-retry,main,9,24,taste,A,ok,main_measurement,
+final-retry,main,9,25,taste,C,ok,main_measurement,
+final-retry,main,10,26,normal,B,ok,main_measurement,
+final-retry,main,10,27,normal,C,ok,main_measurement,
+final-retry,main,10,28,normal,A,ok,main_measurement,
+final-retry,main,11,29,slow,B,ok,main_measurement,
+final-retry,main,11,30,slow,C,ok,main_measurement,
+final-retry,main,12,31,normal,A,ok,main_measurement,
+final-retry,main,12,32,normal,C,ok,main_measurement,
+final-retry,main,12,33,normal,B,ok,main_measurement,
+final-retry,main,13,34,taste,A,ok,main_measurement,
+final-retry,main,13,35,taste,B,ok,main_measurement,
+final-retry,main,13,36,taste,C,ok,main_measurement,
