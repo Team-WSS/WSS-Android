@@ -1,0 +1,134 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-labelledby="title desc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 952" width="910" height="952" role="img">
+  <title id="title">취향 추천 지연 시 Home 첫 콘텐츠 표시</title>
+  <desc id="desc">본 측정 블록 2 · 취향 추천 1,500 ms 설정 · 비교군별 1회. 각 패널은 T1을 원점으로 한다. 오른쪽 열은 마커 시각(ms)이다.</desc>
+  <g font-family="Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif" fill="#16283c">
+    <rect x="0" y="0" width="910" height="952" fill="white" />
+    <text x="22" y="42" font-size="28" font-weight="bold">취향 추천 지연 시 Home 첫 콘텐츠 표시</text>
+    <text x="22" y="70" font-size="14">본 측정 블록 2 · 취향 추천 1,500 ms 설정 · 비교군별 1회 · Application 초기화 기준(T1)에서 경과한 시간</text>
+    <rect x="22" y="91" width="30" height="7" rx="3" fill="#17698f" />
+    <text x="60" y="99" font-size="13">작업 시작–완료</text>
+    <circle cx="213" cy="95" r="4" fill="#a24528" />
+    <text x="226" y="99" font-size="13">이벤트 발생</text>
+    <text x="882" y="99" font-size="13" text-anchor="end">모든 축과 표 값의 단위는 ms</text>
+    <line x1="22" x2="888" y1="117" y2="117" stroke="#dce4e8" />
+    <text x="22" y="140" font-size="20" font-weight="bold">A′</text>
+    <text x="68" y="139" font-size="15" font-weight="bold">Home에서 요청 시작 · 세 응답 후 상단 공개</text>
+    <text x="882" y="139" font-size="13" text-anchor="end">본 측정 6회차</text>
+    <text x="882" y="162" font-size="12" text-anchor="end">T1 기준 시각 (ms)</text>
+    <line x1="168.0" x2="168.0" y1="168" y2="357" stroke="#dce4e8" />
+    <text x="168.0" y="162" font-size="12" text-anchor="middle">0</text>
+    <line x1="301.0" x2="301.0" y1="168" y2="357" stroke="#dce4e8" />
+    <text x="301.0" y="162" font-size="12" text-anchor="middle">1,000</text>
+    <line x1="434.0" x2="434.0" y1="168" y2="357" stroke="#dce4e8" />
+    <text x="434.0" y="162" font-size="12" text-anchor="middle">2,000</text>
+    <line x1="567.0" x2="567.0" y1="168" y2="357" stroke="#dce4e8" />
+    <text x="567.0" y="162" font-size="12" text-anchor="middle">3,000</text>
+    <line x1="700.0" x2="700.0" y1="168" y2="357" stroke="#dce4e8" />
+    <text x="700.0" y="162" font-size="12" text-anchor="middle">4,000</text>
+    <text x="22" y="184" font-size="13">인증</text>
+    <rect x="199.03" y="176" width="16.590000000000003" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="184" font-size="13" text-anchor="end">233.3 → 358.1</text>
+    <text x="22" y="208" font-size="13">Home 진입</text>
+    <circle cx="353.58" cy="204" r="4.5" fill="#a24528" />
+    <text x="882" y="208" font-size="13" text-anchor="end">1,395.4</text>
+    <text x="22" y="232" font-size="13">인기 작품 요청</text>
+    <rect x="353.91" y="224" width="42.5" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="232" font-size="13" text-anchor="end">1,397.8 → 1,717.4</text>
+    <text x="22" y="256" font-size="13">인기 피드 요청</text>
+    <rect x="353.93" y="248" width="42.599999999999966" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="256" font-size="13" text-anchor="end">1,397.9 → 1,718.2</text>
+    <text x="22" y="280" font-size="13">취향 추천 요청</text>
+    <rect x="353.94" y="272" width="199.82" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="280" font-size="13" text-anchor="end">1,398.0 → 2,900.4</text>
+    <text x="22" y="304" font-size="13">상단 데이터 공개</text>
+    <circle cx="553.79" cy="300" r="4.5" fill="#a24528" />
+    <text x="882" y="304" font-size="13" text-anchor="end">2,900.6</text>
+    <text x="22" y="328" font-size="13">첫 제목 프레임</text>
+    <circle cx="580.98" cy="324" r="4.5" fill="#a24528" />
+    <text x="882" y="328" font-size="13" text-anchor="end">3,105.1</text>
+    <text x="22" y="352" font-size="13">첫 표지 프레임</text>
+    <circle cx="597.07" cy="348" r="4.5" fill="#a24528" />
+    <text x="882" y="352" font-size="13" text-anchor="end">3,226.1</text>
+    <line x1="22" x2="888" y1="374" y2="374" stroke="#dce4e8" />
+    <text x="22" y="397" font-size="20" font-weight="bold">B</text>
+    <text x="68" y="396" font-size="15" font-weight="bold">Home에서 요청 시작 · 상단 두 응답 후 공개</text>
+    <text x="882" y="396" font-size="13" text-anchor="end">본 측정 4회차</text>
+    <text x="882" y="419" font-size="12" text-anchor="end">T1 기준 시각 (ms)</text>
+    <line x1="168.0" x2="168.0" y1="425" y2="614" stroke="#dce4e8" />
+    <text x="168.0" y="419" font-size="12" text-anchor="middle">0</text>
+    <line x1="301.0" x2="301.0" y1="425" y2="614" stroke="#dce4e8" />
+    <text x="301.0" y="419" font-size="12" text-anchor="middle">1,000</text>
+    <line x1="434.0" x2="434.0" y1="425" y2="614" stroke="#dce4e8" />
+    <text x="434.0" y="419" font-size="12" text-anchor="middle">2,000</text>
+    <line x1="567.0" x2="567.0" y1="425" y2="614" stroke="#dce4e8" />
+    <text x="567.0" y="419" font-size="12" text-anchor="middle">3,000</text>
+    <line x1="700.0" x2="700.0" y1="425" y2="614" stroke="#dce4e8" />
+    <text x="700.0" y="419" font-size="12" text-anchor="middle">4,000</text>
+    <text x="22" y="441" font-size="13">인증</text>
+    <rect x="205.17" y="433" width="36.28" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="441" font-size="13" text-anchor="end">279.5 → 552.3</text>
+    <text x="22" y="465" font-size="13">Home 진입</text>
+    <circle cx="360.03" cy="461" r="4.5" fill="#a24528" />
+    <text x="882" y="465" font-size="13" text-anchor="end">1,443.8</text>
+    <text x="22" y="489" font-size="13">인기 작품 요청</text>
+    <rect x="360.25" y="481" width="40.410000000000025" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="489" font-size="13" text-anchor="end">1,445.5 → 1,749.4</text>
+    <text x="22" y="513" font-size="13">인기 피드 요청</text>
+    <rect x="360.27" y="505" width="40.54000000000002" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="513" font-size="13" text-anchor="end">1,445.6 → 1,750.5</text>
+    <text x="22" y="537" font-size="13">취향 추천 요청</text>
+    <rect x="360.28" y="529" width="199.84000000000003" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="537" font-size="13" text-anchor="end">1,445.7 → 2,948.3</text>
+    <text x="22" y="561" font-size="13">상단 데이터 공개</text>
+    <circle cx="400.83" cy="557" r="4.5" fill="#a24528" />
+    <text x="882" y="561" font-size="13" text-anchor="end">1,750.6</text>
+    <text x="22" y="585" font-size="13">첫 제목 프레임</text>
+    <circle cx="415.91" cy="581" r="4.5" fill="#a24528" />
+    <text x="882" y="585" font-size="13" text-anchor="end">1,864.0</text>
+    <text x="22" y="609" font-size="13">첫 표지 프레임</text>
+    <circle cx="438.06" cy="605" r="4.5" fill="#a24528" />
+    <text x="882" y="609" font-size="13" text-anchor="end">2,030.5</text>
+    <line x1="22" x2="888" y1="631" y2="631" stroke="#dce4e8" />
+    <text x="22" y="654" font-size="20" font-weight="bold">C</text>
+    <text x="68" y="653" font-size="15" font-weight="bold">인증 성공 직후 상단 요청 시작 · 상단 두 응답 후 공개</text>
+    <text x="882" y="653" font-size="13" text-anchor="end">본 측정 5회차</text>
+    <text x="882" y="676" font-size="12" text-anchor="end">T1 기준 시각 (ms)</text>
+    <line x1="168.0" x2="168.0" y1="682" y2="871" stroke="#dce4e8" />
+    <text x="168.0" y="676" font-size="12" text-anchor="middle">0</text>
+    <line x1="301.0" x2="301.0" y1="682" y2="871" stroke="#dce4e8" />
+    <text x="301.0" y="676" font-size="12" text-anchor="middle">1,000</text>
+    <line x1="434.0" x2="434.0" y1="682" y2="871" stroke="#dce4e8" />
+    <text x="434.0" y="676" font-size="12" text-anchor="middle">2,000</text>
+    <line x1="567.0" x2="567.0" y1="682" y2="871" stroke="#dce4e8" />
+    <text x="567.0" y="676" font-size="12" text-anchor="middle">3,000</text>
+    <line x1="700.0" x2="700.0" y1="682" y2="871" stroke="#dce4e8" />
+    <text x="700.0" y="676" font-size="12" text-anchor="middle">4,000</text>
+    <text x="22" y="698" font-size="13">인증</text>
+    <rect x="196.27" y="690" width="19.599999999999994" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="698" font-size="13" text-anchor="end">212.6 → 359.9</text>
+    <text x="22" y="722" font-size="13">Home 진입</text>
+    <circle cx="351.92" cy="718" r="4.5" fill="#a24528" />
+    <text x="882" y="722" font-size="13" text-anchor="end">1,382.9</text>
+    <text x="22" y="746" font-size="13">인기 작품 요청</text>
+    <rect x="216.1" y="738" width="40.099999999999994" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="746" font-size="13" text-anchor="end">361.6 → 663.1</text>
+    <text x="22" y="770" font-size="13">인기 피드 요청</text>
+    <rect x="216.15" y="762" width="40.22" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="770" font-size="13" text-anchor="end">362.0 → 664.4</text>
+    <text x="22" y="794" font-size="13">취향 추천 요청</text>
+    <rect x="352.44" y="786" width="199.61999999999995" height="8" fill="#17698f" rx="3" />
+    <text x="882" y="794" font-size="13" text-anchor="end">1,386.8 → 2,887.7</text>
+    <text x="22" y="818" font-size="13">상단 데이터 공개</text>
+    <circle cx="388.59" cy="814" r="4.5" fill="#a24528" />
+    <text x="882" y="818" font-size="13" text-anchor="end">1,658.6</text>
+    <text x="22" y="842" font-size="13">첫 제목 프레임</text>
+    <circle cx="406.51" cy="838" r="4.5" fill="#a24528" />
+    <text x="882" y="842" font-size="13" text-anchor="end">1,793.3</text>
+    <text x="22" y="866" font-size="13">첫 표지 프레임</text>
+    <circle cx="423.56" cy="862" r="4.5" fill="#a24528" />
+    <text x="882" y="866" font-size="13" text-anchor="end">1,921.5</text>
+    <text x="22" y="914" font-size="13">요청 구간은 고정 DTO를 반환하는 Repository 호출을 나타낸다.</text>
+    <text x="22" y="937" font-size="13">제목과 표지 시각은 화면에 보이는 대상 View의 frame-commit callback을 기록한 값이다.</text>
+  </g>
+</svg>

@@ -1,0 +1,1001 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -2,7 +2,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools">
+ 
+-    <uses-permission android:name="android.permission.INTERNET" />
++    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+ 
+     <application
+@@ -17,6 +17,15 @@
+         android:theme="@style/Theme.Websoso"
+         android:usesCleartextTraffic="true"
+         tools:targetApi="31">
++
++        <receiver android:name=".benchmark.ClockSampleReceiver"
++            android:permission="android.permission.DUMP" android:exported="true" />
++        <provider
++            android:name="com.google.firebase.provider.FirebaseInitProvider"
++            android:authorities="${applicationId}.firebaseinitprovider"
++            tools:node="remove" />
++        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
++        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+ 
+         <service
+             android:name=".core.common.util.message.WSSFirebaseMessagingService"
+diff --git a/app/src/main/java/com/into/websoso/WebsosoApp.kt b/app/src/main/java/com/into/websoso/WebsosoApp.kt
+--- a/app/src/main/java/com/into/websoso/WebsosoApp.kt
++++ b/app/src/main/java/com/into/websoso/WebsosoApp.kt
+@@ -3,16 +3,32 @@
+ import android.app.Application
+ import androidx.appcompat.app.AppCompatDelegate
+ import androidx.lifecycle.ProcessLifecycleOwner
+-import com.into.websoso.BuildConfig.KAKAO_APP_KEY
+ import com.into.websoso.core.auth.AuthSessionManager
+ import com.into.websoso.core.common.navigator.NavigatorProvider
+ import com.into.websoso.core.common.util.collectWithLifecycle
+-import com.kakao.sdk.common.KakaoSdk
++import okhttp3.MediaType.Companion.toMediaType
++import okhttp3.ResponseBody.Companion.toResponseBody
+ import dagger.hilt.android.HiltAndroidApp
+ import javax.inject.Inject
+ 
+ @HiltAndroidApp
+-class WebsosoApp : Application() {
++class WebsosoApp : Application(), coil.ImageLoaderFactory {
++    override fun newImageLoader(): coil.ImageLoader =
++        coil.ImageLoader.Builder(this)
++            .okHttpClient {
++                okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
++                    val request = chain.request()
++                    check(request.url.toString() == "http://fixture.invalid/home1018.png")
++                    com.into.websoso.benchmark.Probe.mark("image_fixture_fetch")
++                    val now = System.currentTimeMillis()
++                    okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1)
++                        .code(200).message("OK").header("Cache-Control", "public, max-age=31536000")
++                        .sentRequestAtMillis(now).receivedResponseAtMillis(now)
++                        .body(assets.open("home1018.png").use { it.readBytes() }.toResponseBody("image/png".toMediaType()))
++                        .build()
++                }.build()
++            }.build()
++
+     @Inject
+     lateinit var sessionManager: AuthSessionManager
+ 
+@@ -21,10 +37,11 @@
+ 
+     override fun onCreate() {
+         super.onCreate()
++        com.into.websoso.benchmark.Probe.mark("app_t1")
+         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+ 
+         subscribeSessionState()
+-        KakaoSdk.init(this, KAKAO_APP_KEY)
++
+     }
+ 
+     private fun subscribeSessionState() {
+diff --git a/app/src/main/java/com/into/websoso/benchmark/ClockSampleReceiver.kt b/app/src/main/java/com/into/websoso/benchmark/ClockSampleReceiver.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/into/websoso/benchmark/ClockSampleReceiver.kt
+@@ -0,0 +1,11 @@
++package com.into.websoso.benchmark
++
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++
++class ClockSampleReceiver : BroadcastReceiver() {
++    override fun onReceive(context: Context, intent: Intent) {
++        Probe.mark("clock_sample")
++    }
++}
+diff --git a/app/src/main/java/com/into/websoso/benchmark/HomeFixture.kt b/app/src/main/java/com/into/websoso/benchmark/HomeFixture.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/into/websoso/benchmark/HomeFixture.kt
+@@ -0,0 +1,65 @@
++package com.into.websoso.benchmark
++
++import com.into.websoso.data.remote.response.PopularFeedsResponseDto
++import com.into.websoso.data.remote.response.PopularNovelsResponseDto
++import com.into.websoso.data.remote.response.RecommendedNovelsByUserTasteResponseDto
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.delay
++
++internal object HomeFixture {
++    private const val IMAGE = "http://fixture.invalid/home1018.png"
++
++    suspend fun <T> request(section: String, response: () -> T): T {
++        Probe.mark("${section}_start")
++        try {
++            val waitMillis = if (section == "taste" && Probe.condition == "taste") 1_500L else 300L
++            delay(waitMillis)
++            return response().also { Probe.mark("${section}_end") }
++        } catch (cancelled: CancellationException) {
++            Probe.mark("${section}_cancel")
++            throw cancelled
++        }
++    }
++
++    fun popular() = PopularNovelsResponseDto(
++        (1..3).map { index ->
++            PopularNovelsResponseDto.PopularNovelResponseDto(
++                novelId = 100L + index,
++                title = "인기 작품 $index",
++                author = "작가 $index",
++                novelImage = IMAGE,
++                novelDescription = "고정된 작품 소개 $index",
++            )
++        },
++    )
++
++    fun feeds() = PopularFeedsResponseDto(
++        (1..6).map { index ->
++            PopularFeedsResponseDto.PopularFeedResponseDto(
++                feedId = 200L + index,
++                feedContent = "고정된 추천글 $index",
++                likeCount = index,
++                commentCount = 0,
++                isSpoiler = false,
++                isPublic = true,
++                novelTitle = "추천 피드 $index",
++                novelImage = IMAGE,
++                novelGenre = "로맨스",
++            )
++        },
++    )
++
++    fun taste() = RecommendedNovelsByUserTasteResponseDto(
++        (1..10).map { index ->
++            RecommendedNovelsByUserTasteResponseDto.RecommendedNovelByUserTasteResponseDto(
++                novelId = 300L + index,
++                title = "취향 작품 $index",
++                author = "작가 $index",
++                novelImage = IMAGE,
++                interestCount = index,
++                novelRating = 4.0,
++                novelRatingCount = 1,
++            )
++        },
++    )
++}
+diff --git a/app/src/main/java/com/into/websoso/benchmark/Probe.kt b/app/src/main/java/com/into/websoso/benchmark/Probe.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/into/websoso/benchmark/Probe.kt
+@@ -0,0 +1,58 @@
++package com.into.websoso.benchmark
++
++import android.content.Intent
++import android.graphics.Rect
++import android.os.SystemClock
++import android.util.Log
++import android.view.View
++import android.view.ViewTreeObserver
++import androidx.core.view.doOnAttach
++import java.io.File
++
++object Probe {
++    var arm = "C"
++        private set
++    var condition = "normal"
++        private set
++    private val submitted = mutableSetOf<String>()
++
++    fun mark(name: String) {
++        Log.i("WSS1018", "$name ${SystemClock.elapsedRealtimeNanos()}")
++    }
++
++    fun configure(intent: Intent) {
++        arm = intent.getStringExtra("arm") ?: "C"
++        condition = intent.getStringExtra("condition") ?: "normal"
++        require(arm in setOf("A", "B", "C") && condition in setOf("normal", "taste", "slow"))
++        mark("config_${arm}_$condition")
++        mark("clock_before")
++        val ticks = runCatching { File("/proc/uptime").bufferedReader().use { it.readLine().substringBefore(' ').toBigDecimal() } }.getOrNull()
++        if (ticks == null) {
++            mark("clock_unavailable")
++            return
++        }
++        Log.i("WSS1018", "clock_proc ${ticks.movePointRight(9).toLong()}")
++        mark("clock_after")
++    }
++
++    fun frame(view: View, name: String, matches: () -> Boolean) {
++        if (name in submitted) return
++        view.doOnAttach {
++            val observer = view.viewTreeObserver
++            val rect = Rect()
++            observer.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
++                override fun onPreDraw(): Boolean {
++                    if (name in submitted || !view.isAttachedToWindow) {
++                        if (observer.isAlive) observer.removeOnPreDrawListener(this)
++                    } else if (matches() && view.isShown && view.getGlobalVisibleRect(rect) && !rect.isEmpty) {
++                        observer.removeOnPreDrawListener(this)
++                        submitted.add(name)
++                        view.viewTreeObserver.registerFrameCommitCallback { mark(name) }
++                    }
++                    return true
++                }
++            })
++            view.invalidate()
++        }
++    }
++}
+diff --git a/app/src/main/java/com/into/websoso/core/common/util/BindingAdapter.kt b/app/src/main/java/com/into/websoso/core/common/util/BindingAdapter.kt
+--- a/app/src/main/java/com/into/websoso/core/common/util/BindingAdapter.kt
++++ b/app/src/main/java/com/into/websoso/core/common/util/BindingAdapter.kt
+@@ -44,6 +44,14 @@
+             return
+         }
+         view.load(imageUrl) {
++            if (view.id == com.into.websoso.R.id.iv_popular_novel_novel_cover_image && view.tag == 101L) {
++                listener(onSuccess = { _, result ->
++                    if (view.tag == 101L) {
++                        com.into.websoso.benchmark.Probe.mark("cover_source_${result.dataSource.name}")
++                        com.into.websoso.benchmark.Probe.frame(view, "cover_frame") { view.tag == 101L && view.drawable != null }
++                    }
++                })
++            }
+             crossfade(true)
+             if (isVectorImage == true) decoderFactory(SvgDecoder.Factory())
+             if (cornerRadius != null) transformations(RoundedCornersTransformation(cornerRadius.toFloatPxFromDp()))
+diff --git a/app/src/main/java/com/into/websoso/core/common/util/tracker/di/TrackerModule.kt b/app/src/main/java/com/into/websoso/core/common/util/tracker/di/TrackerModule.kt
+--- a/app/src/main/java/com/into/websoso/core/common/util/tracker/di/TrackerModule.kt
++++ b/app/src/main/java/com/into/websoso/core/common/util/tracker/di/TrackerModule.kt
+@@ -1,13 +1,9 @@
+ package com.into.websoso.core.common.util.tracker.di
+ 
+-import android.content.Context
+-import com.into.websoso.BuildConfig
+ import com.into.websoso.core.common.util.tracker.Tracker
+-import com.into.websoso.core.common.util.tracker.amplitude.AmplitudeTracker
+ import dagger.Module
+ import dagger.Provides
+ import dagger.hilt.InstallIn
+-import dagger.hilt.android.qualifiers.ApplicationContext
+ import dagger.hilt.components.SingletonComponent
+ import javax.inject.Singleton
+ 
+@@ -16,7 +12,7 @@
+ object TrackerModule {
+     @Provides
+     @Singleton
+-    fun provideTracker(
+-        @ApplicationContext context: Context,
+-    ): Tracker = AmplitudeTracker(context, BuildConfig.AMPLITUDE_KEY)
++    fun provideTracker(): Tracker = object : Tracker {
++        override fun trackEvent(eventName: String, properties: Map<String, Any?>) = Unit
++    }
+ }
+diff --git a/app/src/main/java/com/into/websoso/data/repository/FeedRepository.kt b/app/src/main/java/com/into/websoso/data/repository/FeedRepository.kt
+--- a/app/src/main/java/com/into/websoso/data/repository/FeedRepository.kt
++++ b/app/src/main/java/com/into/websoso/data/repository/FeedRepository.kt
+@@ -1,5 +1,6 @@
+ package com.into.websoso.data.repository
+ 
++import com.into.websoso.benchmark.HomeFixture
+ import com.into.websoso.data.library.LibraryChanges
+ import com.into.websoso.data.mapper.toData
+ import com.into.websoso.data.model.FeedEntity
+@@ -35,15 +36,14 @@
+                 .copy(feeds = cachedFeeds)
+ 
+         suspend fun fetchPopularFeeds(): List<PopularFeedEntity> =
+-            feedApi
+-                .getPopularFeeds()
+-                .toData()
+-                .filter { feed ->
++            HomeFixture.request("feed") {
++                HomeFixture.feeds().toData().filter { feed ->
+                     feed.isPublic &&
+                         feed.novelTitle.isNotBlank() &&
+                         feed.novelImage.isNotBlank() &&
+                         feed.novelGenre.isNotBlank()
+                 }
++            }
+ 
+         suspend fun saveRemovedFeed(feedId: Long) {
+             runCatching {
+diff --git a/app/src/main/java/com/into/websoso/data/repository/NotificationRepository.kt b/app/src/main/java/com/into/websoso/data/repository/NotificationRepository.kt
+--- a/app/src/main/java/com/into/websoso/data/repository/NotificationRepository.kt
++++ b/app/src/main/java/com/into/websoso/data/repository/NotificationRepository.kt
+@@ -19,7 +19,7 @@
+         suspend fun fetchNotificationDetail(notificationId: Long): NotificationDetailEntity =
+             notificationApi.getNotificationDetail(notificationId).toData()
+ 
+-        suspend fun fetchNotificationUnread(): Boolean = notificationApi.getNotificationUnread().hasUnreadNotifications
++        suspend fun fetchNotificationUnread(): Boolean = false
+ 
+         suspend fun fetchNotificationRead(notificationId: Long) {
+             notificationApi.readNotification(notificationId)
+diff --git a/app/src/main/java/com/into/websoso/data/repository/NovelRepository.kt b/app/src/main/java/com/into/websoso/data/repository/NovelRepository.kt
+--- a/app/src/main/java/com/into/websoso/data/repository/NovelRepository.kt
++++ b/app/src/main/java/com/into/websoso/data/repository/NovelRepository.kt
+@@ -1,5 +1,6 @@
+ package com.into.websoso.data.repository
+ 
++import com.into.websoso.benchmark.HomeFixture
+ import com.into.websoso.data.library.LibraryChanges
+ import com.into.websoso.data.mapper.toData
+ import com.into.websoso.data.model.ExploreResultEntity
+@@ -83,10 +84,11 @@
+             novelApi.deleteAllRecentSearches()
+         }
+ 
+-        suspend fun fetchPopularNovels(): PopularNovelsEntity = novelApi.getPopularNovels().toData()
++        suspend fun fetchPopularNovels(): PopularNovelsEntity =
++            HomeFixture.request("popular") { HomeFixture.popular().toData() }
+ 
+         suspend fun fetchRecommendedNovelsByUserTaste(): RecommendedNovelsByUserTasteEntity =
+-            novelApi.getRecommendedNovelsByUserTaste().toData()
++            HomeFixture.request("taste") { HomeFixture.taste().toData() }
+ 
+         suspend fun fetchFilteredNovelResult(
+             genres: List<String>?,
+diff --git a/app/src/main/java/com/into/websoso/data/repository/PushMessageRepository.kt b/app/src/main/java/com/into/websoso/data/repository/PushMessageRepository.kt
+--- a/app/src/main/java/com/into/websoso/data/repository/PushMessageRepository.kt
++++ b/app/src/main/java/com/into/websoso/data/repository/PushMessageRepository.kt
+@@ -6,7 +6,6 @@
+ import androidx.datastore.preferences.core.edit
+ import androidx.datastore.preferences.core.stringPreferencesKey
+ import com.into.websoso.data.remote.api.PushMessageApi
+-import com.into.websoso.data.remote.request.NotificationPushEnabledRequestDto
+ import kotlinx.coroutines.flow.first
+ import javax.inject.Inject
+ 
+@@ -47,16 +46,12 @@
+         }
+ 
+         suspend fun fetchNotificationPermissionFirstLaunched() =
+-            userStorage.data.first()[NOTIFICATION_PERMISSION_FIRST_LAUNCHED_KEY] ?: true
++            userStorage.data.first()[NOTIFICATION_PERMISSION_FIRST_LAUNCHED_KEY] ?: false
+ 
+-        suspend fun fetchUserPushEnabled(): Boolean = pushMessageApi.getUserPushEnabled().isPushEnabled
++        suspend fun fetchUserPushEnabled(): Boolean = false
+ 
+         suspend fun saveUserPushEnabled(isEnabled: Boolean) {
+-            pushMessageApi.postUserPushEnabled(
+-                notificationPushEnabledRequestDto = NotificationPushEnabledRequestDto(
+-                    isPushEnabled = isEnabled,
+-                ),
+-            )
++            // Push is disabled in the isolated measurement package.
+         }
+ 
+         suspend fun clearFCMToken() {
+diff --git a/app/src/main/java/com/into/websoso/data/repository/UserRepository.kt b/app/src/main/java/com/into/websoso/data/repository/UserRepository.kt
+--- a/app/src/main/java/com/into/websoso/data/repository/UserRepository.kt
++++ b/app/src/main/java/com/into/websoso/data/repository/UserRepository.kt
+@@ -33,10 +33,10 @@
+         private val userStorage: DataStore<Preferences>,
+     ) {
+         val isTermsAgreementChecked: Flow<Boolean> = userStorage.data
+-            .map { preferences -> preferences[TERMS_AGREEMENT_CHECKED_KEY] ?: false }
++            .map { preferences -> preferences[TERMS_AGREEMENT_CHECKED_KEY] ?: true }
+ 
+         suspend fun fetchUserInfo(): UserInfoEntity {
+-            val userInfo = userApi.getUserInfo().toData()
++            val userInfo = UserInfoEntity(userId = 1L, nickname = "독자", gender = "F")
+             saveUserInfo(userInfo.userId, userInfo.nickname, userInfo.gender)
+             return userInfo
+         }
+@@ -126,7 +126,7 @@
+ 
+         suspend fun fetchNovelDetailFirstLaunched() = userStorage.data.first()[NOVEL_DETAIL_FIRST_LAUNCHED_KEY] ?: true
+ 
+-        suspend fun fetchMyPageTooltipConfirmed() = userStorage.data.first()[MY_PAGE_TOOLTIP_CONFIRMED_KEY] ?: false
++        suspend fun fetchMyPageTooltipConfirmed() = userStorage.data.first()[MY_PAGE_TOOLTIP_CONFIRMED_KEY] ?: true
+ 
+         suspend fun saveMyPageTooltipConfirmed() {
+             userStorage.edit { preferences ->
+@@ -173,7 +173,7 @@
+         }
+ 
+         suspend fun fetchTermsAgreements(): TermsAgreementEntity {
+-            val termsAgreement = userApi.getTermsAgreement().toData()
++            val termsAgreement = TermsAgreementEntity(serviceAgreed = true, privacyAgreed = true, marketingAgreed = false)
+             saveTermsAgreementChecked(termsAgreement.serviceAgreed, termsAgreement.privacyAgreed)
+             return termsAgreement
+         }
+diff --git a/app/src/main/java/com/into/websoso/data/repository/VersionRepository.kt b/app/src/main/java/com/into/websoso/data/repository/VersionRepository.kt
+--- a/app/src/main/java/com/into/websoso/data/repository/VersionRepository.kt
++++ b/app/src/main/java/com/into/websoso/data/repository/VersionRepository.kt
+@@ -1,7 +1,6 @@
+ package com.into.websoso.data.repository
+ 
+ import com.into.websoso.BuildConfig
+-import com.into.websoso.data.mapper.toData
+ import com.into.websoso.data.model.MinimumVersionEntity
+ import com.into.websoso.data.remote.api.VersionApi
+ import javax.inject.Inject
+@@ -18,7 +17,7 @@
+             return compareVersions(parseVersionName(currentVersion), parseVersionName(minVersion))
+         }
+ 
+-        private suspend fun fetchMinimumVersion(): MinimumVersionEntity = versionApi.getMinimumVersion(os = OS).toData()
++        private suspend fun fetchMinimumVersion(): MinimumVersionEntity = MinimumVersionEntity(minimumVersion = "0.0.0")
+ 
+         private fun parseVersionName(version: String): List<Int> = version.split(".").map { it.toIntOrNull() ?: 0 }
+ 
+diff --git a/app/src/main/java/com/into/websoso/ui/main/MainActivity.kt b/app/src/main/java/com/into/websoso/ui/main/MainActivity.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/MainActivity.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/MainActivity.kt
+@@ -20,6 +20,7 @@
+ import com.into.websoso.R.id.menu_library
+ import com.into.websoso.R.id.menu_my_page
+ import com.into.websoso.R.layout.activity_main
++import com.into.websoso.benchmark.Probe
+ import com.into.websoso.core.common.ui.base.BaseActivity
+ import com.into.websoso.core.common.util.getAdaptedSerializableExtra
+ import com.into.websoso.core.common.util.showWebsosoSnackBar
+@@ -60,6 +61,7 @@
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
++        Probe.mark("main_enter")
+ 
+         if (intent.getAdaptedSerializableExtra<FragmentType>(DESTINATION_KEY)?.let { it != HOME } == true ||
+             intent.getLongExtra(CollectionDeepLink.PENDING_COLLECTION_ID, 0L) > 0L
+@@ -72,7 +74,7 @@
+         setupMyPageTooltip()
+         onViewGuestClick()
+         handleNavigation(intent.getAdaptedSerializableExtra<FragmentType>(DESTINATION_KEY))
+-        updateFcmToken()
++        // Isolated fixture APK: skip the external Firebase token task in every arm.
+         supportFragmentManager.setFragmentResultListener(
+             "NAVIGATE_TO_LIBRARY_FRAGMENT",
+             this,
+@@ -196,7 +198,9 @@
+     private fun findOrCreateFragment(tag: String): Fragment =
+         supportFragmentManager.findFragmentByTag(tag) ?: when (tag) {
+             HomeFragment.TAG -> HomeFragment().apply {
+-                arguments = bundleOf(HomeStartupRequest.KEY to intent.getStringExtra(HomeStartupRequest.KEY))
++                if (Probe.arm == "C") {
++                    arguments = bundleOf(HomeStartupRequest.KEY to intent.getStringExtra(HomeStartupRequest.KEY))
++                }
+             }
+             FeedFragment.TAG -> FeedFragment()
+             LibraryFragment.TAG -> LibraryFragment()
+diff --git a/app/src/main/java/com/into/websoso/ui/main/home/HomeFragment.kt b/app/src/main/java/com/into/websoso/ui/main/home/HomeFragment.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/home/HomeFragment.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/home/HomeFragment.kt
+@@ -1,5 +1,6 @@
+ package com.into.websoso.ui.main.home
+ 
++import com.into.websoso.benchmark.Probe
+ import android.Manifest
+ import android.content.Intent
+ import android.os.Build
+@@ -118,6 +119,7 @@
+         savedInstanceState: Bundle?,
+     ) {
+         super.onViewCreated(view, savedInstanceState)
++        Probe.mark("home_enter")
+ 
+         bindViewModel()
+         setupAdapter()
+@@ -185,14 +187,30 @@
+                 !uiState.loading -> {
+                     binding.wllHome.setWebsosoLoadingVisibility(false)
+                     if (renderedState?.popularNovels !== uiState.popularNovels) {
+-                        popularNovelsAdapter.submitList(uiState.popularNovels)
++                        popularNovelsAdapter.submitList(uiState.popularNovels) {
++                            if (uiState.popularNovels.isNotEmpty()) {
++                                Probe.mark("popular_adapter")
++                                Probe.mark("popular_items_${popularNovelsAdapter.currentList.size}")
++                            }
++                        }
+                     }
+                     if (renderedState?.popularFeeds !== uiState.popularFeeds) {
+-                        popularFeedsAdapter.submitList(uiState.popularFeeds)
++                        popularFeedsAdapter.submitList(uiState.popularFeeds) {
++                            if (uiState.popularFeeds.isNotEmpty()) {
++                                Probe.mark("feed_adapter")
++                                Probe.mark("feed_items_${popularFeedsAdapter.currentList.sumOf { it.size }}")
++                            }
++                        }
+                     }
+                     if (renderedState?.recommendedNovelsByUserTaste !== uiState.recommendedNovelsByUserTaste) {
+-                        recommendedNovelsByUserTasteAdapter.submitList(uiState.recommendedNovelsByUserTaste)
++                        recommendedNovelsByUserTasteAdapter.submitList(uiState.recommendedNovelsByUserTaste) {
++                            if (uiState.recommendedNovelsByUserTaste.isNotEmpty()) {
++                                Probe.mark("taste_adapter")
++                                Probe.mark("taste_items_${recommendedNovelsByUserTasteAdapter.currentList.size}")
++                            }
++                        }
+                     }
++                    if (uiState.tasteStatus == HomeTasteStatus.CONTENT && renderedState?.tasteStatus != HomeTasteStatus.CONTENT) Probe.mark("taste_presented")
+                     renderTasteStatus(uiState)
+                     updateHasNotificationUnread(uiState.isNotificationUnread)
+                     renderedState = uiState
+@@ -265,17 +283,7 @@
+     }
+ 
+     private fun updateFCMToken(isFirstLaunch: Boolean) {
+-        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+-            if (task.isSuccessful) {
+-                // 조회에 실패한 Task에서 result를 읽으면 예외가 발생하므로, 성공을 확인한 뒤에 읽는다.
+-                val token = task.result
+-                if (isFirstLaunch) {
+-                    homeViewModel.saveFCMToken(token)
+-                    return@addOnCompleteListener
+-                }
+-                homeViewModel.updateFCMToken(token)
+-            }
+-        }
++        return
+     }
+ 
+     private fun setupDotsIndicator() {
+diff --git a/app/src/main/java/com/into/websoso/ui/main/home/HomeStartupRequest.kt b/app/src/main/java/com/into/websoso/ui/main/home/HomeStartupRequest.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/home/HomeStartupRequest.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/home/HomeStartupRequest.kt
+@@ -1,6 +1,7 @@
+ package com.into.websoso.ui.main.home
+ 
+ import androidx.annotation.MainThread
++import com.into.websoso.benchmark.Probe
+ import com.into.websoso.data.account.AccountRepository
+ import com.into.websoso.data.model.PopularFeedEntity
+ import com.into.websoso.data.model.PopularNovelsEntity
+@@ -48,15 +49,22 @@
+         pending?.second?.cancel()
+         pending = null
+         // Reading the session is best-effort; a prefetch setup failure must not block navigation.
++        Probe.mark("initial_session_start")
+         val identity = try {
+             sessionIdentity()
+         } catch (cancelled: CancellationException) {
+             throw cancelled
+         } catch (_: Exception) {
++            Probe.mark("initial_session_read_error")
++            return null
++        } finally {
++            Probe.mark("initial_session_end")
++        }
++        currentCoroutineContext().ensureActive()
++        if (identity.isBlank() || startedGeneration != generation) {
++            Probe.mark(if (identity.isBlank()) "initial_session_blank" else "prefetch_superseded")
+             return null
+         }
+-        currentCoroutineContext().ensureActive()
+-        if (identity.isBlank() || startedGeneration != generation) return null
+ 
+         val owner = SupervisorJob()
+         val scope = CoroutineScope(owner + dispatcher)
+@@ -77,7 +85,10 @@
+     }
+ 
+     fun discard(id: String?) {
+-        take(id)?.cancel()
++        take(id)?.let {
++            Probe.mark("prefetch_discard")
++            it.cancel()
++        }
+     }
+ 
+     internal class Requests(
+@@ -86,56 +97,92 @@
+         private val popular: Deferred<PopularNovelsEntity>,
+         private val feeds: Deferred<List<PopularFeedEntity>>,
+     ) {
+-        suspend fun popular(): PopularNovelsEntity? = await(popular)
++        private val dispositions = mutableSetOf<String>()
+ 
+-        suspend fun feeds(): List<PopularFeedEntity>? = await(feeds)
++        fun markHandoffState() {
++            Probe.mark(if (popular.isCompleted) "popular_take_completed" else "popular_take_inflight")
++            Probe.mark(if (feeds.isCompleted) "feed_take_completed" else "feed_take_inflight")
++        }
+ 
+-        fun cancelPopular() = popular.cancel()
++        suspend fun popular(): PopularNovelsEntity? = await(popular, "popular")
+ 
+-        fun cancelFeeds() = feeds.cancel()
++        suspend fun feeds(): List<PopularFeedEntity>? = await(feeds, "feed")
++
++        private fun cancelUnused(request: Deferred<*>, section: String) {
++            if (dispositions.add(section)) {
++                val disposition = when {
++                    request.isCancelled -> "unused_already_cancelled"
++                    request.isCompleted -> "unused_completed"
++                    else -> "unused_cancelled"
++                }
++                Probe.mark("${section}_$disposition")
++            }
++            request.cancel()
++        }
++
++        fun cancelPopular() = cancelUnused(popular, "popular")
++
++        fun cancelFeeds() = cancelUnused(feeds, "feed")
+ 
+         fun cancel() {
+             cancelPopular()
+             cancelFeeds()
+         }
+ 
+-        private suspend fun <T> await(request: Deferred<T>): T? =
++        private suspend fun <T> await(request: Deferred<T>, section: String): T? =
+             try {
+-                if (!isSameSession()) {
++                if (!isSameSession(section, "precheck")) {
++                    Probe.mark("${section}_fallback_session")
+                     cancel()
+                     null
+                 } else {
++                    Probe.mark(if (request.isCompleted) "${section}_reuse_completed" else "${section}_reuse_inflight")
+                     val result = request.await()
+-                    if (isSameSession()) {
++                    if (isSameSession(section, "postcheck")) {
++                        dispositions.add(section)
++                        Probe.mark("${section}_reused")
+                         result
+                     } else {
++                        Probe.mark("${section}_fallback_session")
+                         cancel()
+                         null
+                     }
+                 }
+             } catch (cancelled: CancellationException) {
+                 currentCoroutineContext().ensureActive()
++                Probe.mark("${section}_fallback_cancelled")
+                 null
+             } catch (error: Exception) {
+-                // Only request failures reach here; session checks never throw.
+                 currentCoroutineContext().ensureActive()
+-                if (isSameSession()) throw error
++                if (isSameSession(section, "errorcheck")) {
++                    dispositions.add(section)
++                    Probe.mark("${section}_reused_error")
++                    throw error
++                }
++                Probe.mark("${section}_fallback_session")
+                 cancel()
+                 null
+             } finally {
+                 // Cancellation/replacement of this Home section also cancels its transferred request.
+-                request.cancel()
++                cancelUnused(request, section)
+             }
+ 
+         // A storage read failure means the session cannot be confirmed: fall back to an ordinary Home request.
+-        private suspend fun isSameSession(): Boolean =
+-            try {
+-                sessionIdentity() == identity
++        private suspend fun isSameSession(section: String, stage: String): Boolean {
++            Probe.mark("${section}_${stage}_start")
++            return try {
++                (sessionIdentity() == identity).also { same ->
++                    if (!same) Probe.mark("${section}_session_mismatch")
++                }
+             } catch (cancelled: CancellationException) {
+                 throw cancelled
+             } catch (_: Exception) {
++                Probe.mark("${section}_session_read_error")
+                 false
++            } finally {
++                Probe.mark("${section}_${stage}_end")
+             }
++        }
+     }
+ 
+     companion object {
+diff --git a/app/src/main/java/com/into/websoso/ui/main/home/HomeViewModel.kt b/app/src/main/java/com/into/websoso/ui/main/home/HomeViewModel.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/home/HomeViewModel.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/home/HomeViewModel.kt
+@@ -5,6 +5,7 @@
+ import androidx.lifecycle.SavedStateHandle
+ import androidx.lifecycle.ViewModel
+ import androidx.lifecycle.viewModelScope
++import com.into.websoso.benchmark.Probe
+ import com.into.websoso.data.model.PopularFeedEntity
+ import com.into.websoso.data.model.TermsAgreementEntity
+ import com.into.websoso.data.repository.FeedRepository
+@@ -14,6 +15,7 @@
+ import com.into.websoso.data.repository.UserRepository
+ import com.into.websoso.ui.main.home.model.HomeTasteStatus
+ import com.into.websoso.ui.main.home.model.HomeUiState
++import dagger.Lazy
+ import dagger.hilt.android.lifecycle.HiltViewModel
+ import kotlinx.coroutines.Deferred
+ import kotlinx.coroutines.async
+@@ -39,7 +41,7 @@
+         private val notificationRepository: NotificationRepository,
+         private val userRepository: UserRepository,
+         private val savedStateHandle: SavedStateHandle,
+-        homeStartupRequest: HomeStartupRequest,
++        homeStartupRequest: Lazy<HomeStartupRequest>,
+     ) : ViewModel() {
+         // Received data is kept here even while loading; the Fragment waits before rendering it.
+         private val _uiState: MutableLiveData<HomeUiState> = MutableLiveData(HomeUiState())
+@@ -66,7 +68,14 @@
+         private val sectionLoader = HomeSectionLoader(viewModelScope)
+         private val sectionRelease = HomeSectionRelease()
+         private var hasSessionFailure = false
+-        private val startupRequests = homeStartupRequest.take(savedStateHandle.remove<String>(HomeStartupRequest.KEY))
++        private val startupRequests = if (Probe.arm == "C") {
++            Probe.mark("home_take_start")
++            homeStartupRequest.get().take(savedStateHandle.remove<String>(HomeStartupRequest.KEY)).also {
++                Probe.mark(if (it == null) "home_take_miss" else "home_take_hit")
++                Probe.mark("home_take_end")
++                it?.markHandoffState()
++            }
++        } else null
+ 
+         init {
+             updateHomeData(true)
+@@ -86,6 +95,7 @@
+         }
+ 
+         private suspend fun fetchUserHomeData() {
++            Probe.mark("home_request_eligible")
+             val requests = listOf(loadPopularNovels(initial = true), loadPopularFeeds(initial = true), loadTasteNovels())
+             requests.joinAll()
+             if (requests.all { !it.isCancelled && it.await() }) recoverGlobalError()
+@@ -143,6 +153,7 @@
+                 section = HomeSection.TASTE,
+                 request = novelRepository::fetchRecommendedNovelsByUserTaste,
+                 success = { result ->
++                    Probe.mark("taste_ready")
+                     updateContent(HomeSection.TASTE) { current ->
+                         current.copy(
+                             recommendedNovelsByUserTaste = result.tasteNovels,
+@@ -168,14 +179,19 @@
+         ) {
+             updateState { current ->
+                 val updated = transform(current)
+-                if (sectionRelease.update(section)) updated.copy(loading = false) else updated
++                val upperReady = sectionRelease.update(section)
++                val tasteReady = updated.tasteStatus == HomeTasteStatus.CONTENT || updated.tasteStatus == HomeTasteStatus.EMPTY
++                if (upperReady && (Probe.arm != "A" || tasteReady)) updated.copy(loading = false) else updated
+             }
+         }
+ 
+         private fun updateState(transform: (HomeUiState) -> HomeUiState) {
+             val current = _uiState.value ?: return
+             val updated = transform(current)
+-            if (updated != current) _uiState.value = updated
++            if (updated != current) {
++                if (current.loading && !updated.loading && !updated.error) Probe.mark("upper_release")
++                _uiState.value = updated
++            }
+         }
+ 
+         // Match the existing recovery events; a content response cannot establish a new session.
+diff --git a/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularFeedsViewHolder.kt b/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularFeedsViewHolder.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularFeedsViewHolder.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularFeedsViewHolder.kt
+@@ -43,6 +43,11 @@
+ 
+     private fun ItemPopularFeedSlotBinding.bind(feed: PopularFeedEntity) {
+         tvPopularFeedTitle.text = feed.novelTitle.ellipsizeByLength()
++        if (feed.feedId == 201L) {
++            com.into.websoso.benchmark.Probe.frame(tvPopularFeedTitle, "feed_frame") {
++                tvPopularFeedTitle.text == feed.novelTitle.ellipsizeByLength()
++            }
++        }
+         tvPopularFeedContent.text = if (feed.isSpoiler) "" else feed.feesContent
+         tvPopularFeedContent.visibility = if (feed.isSpoiler) View.GONE else View.VISIBLE
+         tvPopularFeedContentSpoiler.visibility = if (feed.isSpoiler) View.VISIBLE else View.GONE
+@@ -61,6 +66,7 @@
+ 
+     private fun String.toImageUrl(): String =
+         when {
++            startsWith("http://fixture.invalid/") -> this
+             isBlank() -> ""
+             Patterns.WEB_URL.matcher(this).matches() -> this
+             else -> itemView.getS3ImageUrl(this)
+diff --git a/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularNovelsViewHolder.kt b/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularNovelsViewHolder.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularNovelsViewHolder.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/home/adpater/PopularNovelsViewHolder.kt
+@@ -20,7 +20,13 @@
+     }
+ 
+     fun bind(popularNovel: PopularNovelEntity) {
++        binding.ivPopularNovelNovelCoverImage.tag = popularNovel.novelId
+         bindTopInformation(popularNovel)
++        if (popularNovel.novelId == 101L) {
++            com.into.websoso.benchmark.Probe.frame(binding.tvPopularNovelTitle, "title_frame") {
++                binding.ivPopularNovelNovelCoverImage.tag == 101L && binding.tvPopularNovelTitle.text.toString().replace('\n', ' ') == popularNovel.title
++            }
++        }
+         bindGenreFlag(popularNovel.genreName)
+         bindPopularNovelKeywords(popularNovel.keywords)
+         bindFeedHeader(popularNovel.hasUserFeed)
+diff --git a/app/src/main/java/com/into/websoso/ui/main/home/adpater/RecommendedNovelsByUserTasteViewHolder.kt b/app/src/main/java/com/into/websoso/ui/main/home/adpater/RecommendedNovelsByUserTasteViewHolder.kt
+--- a/app/src/main/java/com/into/websoso/ui/main/home/adpater/RecommendedNovelsByUserTasteViewHolder.kt
++++ b/app/src/main/java/com/into/websoso/ui/main/home/adpater/RecommendedNovelsByUserTasteViewHolder.kt
+@@ -16,6 +16,11 @@
+ 
+     fun bind(recommendedNovelByUserTaste: RecommendedNovelByUserTasteEntity) {
+         binding.recommendedNovel = recommendedNovelByUserTaste
++        if (recommendedNovelByUserTaste.novelId == 301L) {
++            com.into.websoso.benchmark.Probe.frame(binding.tvTasteNovelTitle, "taste_frame") {
++                binding.tvTasteNovelTitle.text == recommendedNovelByUserTaste.title
++            }
++        }
+     }
+ 
+     companion object {
+diff --git a/app/src/main/java/com/into/websoso/ui/splash/SplashActivity.kt b/app/src/main/java/com/into/websoso/ui/splash/SplashActivity.kt
+--- a/app/src/main/java/com/into/websoso/ui/splash/SplashActivity.kt
++++ b/app/src/main/java/com/into/websoso/ui/splash/SplashActivity.kt
+@@ -1,13 +1,11 @@
+ package com.into.websoso.ui.splash
+ 
+-import android.annotation.SuppressLint
+ import android.content.Intent
+ import android.os.Bundle
+-import android.provider.Settings.Secure.ANDROID_ID
+-import android.provider.Settings.Secure.getString
+ import androidx.activity.viewModels
+ import com.into.websoso.BuildConfig
+ import com.into.websoso.R
++import com.into.websoso.benchmark.Probe
+ import com.into.websoso.core.common.navigator.NavigatorProvider
+ import com.into.websoso.core.common.ui.base.BaseActivity
+ import com.into.websoso.core.common.util.collectWithLifecycle
+@@ -30,6 +28,7 @@
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
++        Probe.configure(intent)
+ 
+         prepareCollectionDeepLink()
+ 
+@@ -62,10 +61,8 @@
+         )
+     }
+ 
+-    @SuppressLint("HardwareIds")
+     private fun updateUserDeviceIdentifier() {
+-        val deviceId = getString(contentResolver, ANDROID_ID).orEmpty()
+-        splashViewModel.updateUserDeviceIdentifier(deviceIdentifier = deviceId)
++        splashViewModel.updateUserDeviceIdentifier(deviceIdentifier = "fixture-device")
+     }
+ 
+     private fun collectUiEffect() {
+diff --git a/app/src/main/java/com/into/websoso/ui/splash/SplashViewModel.kt b/app/src/main/java/com/into/websoso/ui/splash/SplashViewModel.kt
+--- a/app/src/main/java/com/into/websoso/ui/splash/SplashViewModel.kt
++++ b/app/src/main/java/com/into/websoso/ui/splash/SplashViewModel.kt
+@@ -1,7 +1,9 @@
+ package com.into.websoso.ui.splash
+ 
++import android.os.SystemClock
+ import androidx.lifecycle.ViewModel
+ import androidx.lifecycle.viewModelScope
++import com.into.websoso.benchmark.Probe
+ import com.into.websoso.data.account.AccountRepository
+ import com.into.websoso.data.repository.UserRepository
+ import com.into.websoso.data.repository.VersionRepository
+@@ -43,7 +45,9 @@
+             if (hasStarted) return
+             hasStarted = true
+             viewModelScope.launch {
++                Probe.mark("version_start")
+                 val isUpdateRequired = checkMinimumVersion()
++                Probe.mark("version_end")
+                 if (isUpdateRequired.not()) handleAutoLogin()
+             }
+         }
+@@ -68,19 +72,34 @@
+         private suspend fun handleAutoLogin() =
+             coroutineScope {
+                 // Overlap authentication and Home requests with the minimum display time.
+-                val minimumDisplay = launch { delay(1000) }
++                val minimumDisplay = launch {
++                    Probe.mark("timer_start")
++                    delay(1000)
++                    Probe.mark("timer_end")
++                }
++                Probe.mark("auth_start")
++                val authStartMillis = if (Probe.condition == "slow") SystemClock.elapsedRealtime() else 0L
+                 val authenticated = if (shouldRefresh()) {
+                     false
+                 } else {
+                     accountRepository.createTokens().isSuccess
+                 }
+                 if (authenticated) {
+-                    startupRequestId = if (isHomeDestination) homeStartupRequest.get().start() else null
++                    Probe.mark("auth_source_success")
++                    if (Probe.condition == "slow") {
++                        delay((1200L - (SystemClock.elapsedRealtime() - authStartMillis)).coerceAtLeast(0L))
++                    }
++                    Probe.mark("auth_success")
++                    startupRequestId = if (isHomeDestination && Probe.arm == "C") {
++                        Probe.mark("prep_start")
++                        homeStartupRequest.get().start().also { Probe.mark("prep_end") }
++                    } else null
+                     // A new deep link may arrive while the session lookup is suspended.
+                     if (!isHomeDestination) discardStartupRequest()
+                 }
+                 minimumDisplay.join()
+                 // Read startupRequestId here, not earlier: a deep link during the wait may have cleared it.
++                if (authenticated) Probe.mark("nav_signal") else Probe.mark("auth_failed")
+                 _uiEffect.value = if (authenticated) NavigateToMain(startupRequestId) else NavigateToLogin
+             }
+ 
+diff --git a/app/src/test/java/com/into/websoso/ui/main/home/HomeViewModelTest.kt b/app/src/test/java/com/into/websoso/ui/main/home/HomeViewModelTest.kt
+--- a/app/src/test/java/com/into/websoso/ui/main/home/HomeViewModelTest.kt
++++ b/app/src/test/java/com/into/websoso/ui/main/home/HomeViewModelTest.kt
+@@ -987,7 +987,7 @@
+             NotificationRepository(api<NotificationApi>()),
+             user,
+             SavedStateHandle(mapOf(HomeStartupRequest.KEY to startupId)),
+-            homeStartupRequest,
++            dagger.Lazy { homeStartupRequest },
+         ).also { vm ->
+             owners.add(ViewModelStore().apply { put("home", vm) })
+         }
+diff --git a/core/datastore/src/main/java/com/into/websoso/core/datastore/datasource/account/DefaultAccountDataSource.kt b/core/datastore/src/main/java/com/into/websoso/core/datastore/datasource/account/DefaultAccountDataSource.kt
+--- a/core/datastore/src/main/java/com/into/websoso/core/datastore/datasource/account/DefaultAccountDataSource.kt
++++ b/core/datastore/src/main/java/com/into/websoso/core/datastore/datasource/account/DefaultAccountDataSource.kt
+@@ -23,13 +23,13 @@
+         override suspend fun selectAccessToken(): String =
+             accountDataStore.data
+                 .map { preferences ->
+-                    preferences[ACCESS_TOKEN].orEmpty()
++                    preferences[ACCESS_TOKEN] ?: "fixture-access-a"
+                 }.first()
+ 
+         override suspend fun selectRefreshToken(): String =
+             accountDataStore.data
+                 .map { preferences ->
+-                    preferences[REFRESH_TOKEN].orEmpty()
++                    preferences[REFRESH_TOKEN] ?: "fixture-refresh-a"
+                 }.first()
+ 
+         override suspend fun updateAccessToken(accessToken: String) {
+diff --git a/core/network/src/main/java/com/into/websoso/core/network/datasource/account/DefaultAccountDataSource.kt b/core/network/src/main/java/com/into/websoso/core/network/datasource/account/DefaultAccountDataSource.kt
+--- a/core/network/src/main/java/com/into/websoso/core/network/datasource/account/DefaultAccountDataSource.kt
++++ b/core/network/src/main/java/com/into/websoso/core/network/datasource/account/DefaultAccountDataSource.kt
+@@ -4,7 +4,6 @@
+ import com.into.websoso.core.auth.AuthToken
+ import com.into.websoso.core.network.datasource.account.model.request.KakaoLogoutRequestDto
+ import com.into.websoso.core.network.datasource.account.model.request.KakaoWithdrawRequestDto
+-import com.into.websoso.core.network.datasource.account.model.request.TokenReissueRequestDto
+ import com.into.websoso.data.account.datasource.AccountRemoteDataSource
+ import com.into.websoso.data.account.model.AccountEntity
+ import com.into.websoso.data.account.model.TokenEntity
+@@ -52,13 +51,15 @@
+             )
+         }
+ 
+-        override suspend fun postReissue(refreshToken: String): TokenEntity =
+-            accountApi
+-                .postReissueToken(
+-                    tokenReissueRequestDto = TokenReissueRequestDto(
+-                        refreshToken = refreshToken,
+-                    ),
+-                ).toData()
++        override suspend fun postReissue(refreshToken: String): TokenEntity {
++            // Alternation forces the same two real local-store updates on every cold run.
++            val next = when (refreshToken) {
++                "fixture-refresh-a" -> "b"
++                "fixture-refresh-b" -> "a"
++                else -> error("Unexpected synthetic session state")
++            }
++            return TokenEntity("fixture-access-$next", "fixture-refresh-$next")
++        }
+     }
+ 
+ @Module
+diff --git a/data/collection/src/main/java/com/into/websoso/data/collection/DefaultCollectionRepository.kt b/data/collection/src/main/java/com/into/websoso/data/collection/DefaultCollectionRepository.kt
+--- a/data/collection/src/main/java/com/into/websoso/data/collection/DefaultCollectionRepository.kt
++++ b/data/collection/src/main/java/com/into/websoso/data/collection/DefaultCollectionRepository.kt
+@@ -55,7 +55,7 @@
+             getUserCollectionPage(userId = userId, cursor = null, size = PREVIEW_SIZE)
+ 
+         override suspend fun getPublicCollectionPreview(): List<PublicCollection> =
+-            api.getPublicCollections(cursor = null, size = PUBLIC_PREVIEW_SIZE, sort = "random").toCursorPage().items
++            emptyList()
+ 
+         override suspend fun getCollection(
+             collectionId: Long,
