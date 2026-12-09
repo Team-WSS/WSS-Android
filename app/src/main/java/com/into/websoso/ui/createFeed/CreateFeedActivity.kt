@@ -11,6 +11,8 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.addCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.ImageLoader
 import coil.decode.ImageDecoderDecoder
 import coil.load
@@ -35,6 +37,8 @@ import com.into.websoso.core.resource.R.string.wset_create_feed_search_novel
 import com.into.websoso.databinding.ActivityCreateFeedBinding
 import com.into.websoso.ui.createFeed.CreateFeedViewModel.Companion.MAX_IMAGE_COUNT
 import com.into.websoso.ui.createFeed.component.CreateFeedImageContainer
+import com.into.websoso.ui.createFeed.component.CreateFeedImageLoadFailedDialog
+import com.into.websoso.ui.createFeed.model.ExistingImagesState
 import com.into.websoso.ui.feedDetail.model.EditFeedModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -181,11 +185,11 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
     }
 
     private fun launchImagePicker() {
-        val currentCount = createFeedViewModel.attachedImages.value.size
-        if (currentCount < MAX_IMAGE_COUNT) {
+        val remainingCount = createFeedViewModel.remainingImageCount
+        if (remainingCount > 0) {
             imagePickerLauncher.launch(
                 DynamicLimitPhotoPicker.Input(
-                    maxSelectable = MAX_IMAGE_COUNT - currentCount,
+                    maxSelectable = remainingCount,
                 ),
             )
         } else {
@@ -244,6 +248,14 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                     singleEventHandler.throttleFirst {
                         createFeedViewModel.removeImage(index)
                     }
+                }
+
+                val existingImagesState by createFeedViewModel.existingImagesState.collectAsStateWithLifecycle()
+                if (existingImagesState == ExistingImagesState.Failed) {
+                    CreateFeedImageLoadFailedDialog(
+                        onExitClick = ::finish,
+                        onRetryClick = createFeedViewModel::retryExistingImages,
+                    )
                 }
             }
         }

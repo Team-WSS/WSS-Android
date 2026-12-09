@@ -10,10 +10,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.into.websoso.data.feed.repository.UpdatedFeedRepository
 import com.into.websoso.domain.usecase.GetSearchedNovelsUseCase
+import com.into.websoso.ui.createFeed.model.ExistingImagesState
 import com.into.websoso.ui.createFeed.model.SearchNovelUiState
 import com.into.websoso.ui.feedDetail.model.EditFeedModel
 import com.into.websoso.ui.mapper.toUi
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -37,6 +39,11 @@ class CreateFeedViewModel
         private val _selectedNovelTitle: MutableLiveData<String> = MutableLiveData()
         val selectedNovelTitle: LiveData<String> get() = _selectedNovelTitle
 
+        private val _existingImagesState = MutableStateFlow<ExistingImagesState>(ExistingImagesState.None)
+        val existingImagesState: StateFlow<ExistingImagesState> get() = _existingImagesState
+
+        private var addedImages: List<Uri> = emptyList()
+
         private val _attachedImages = MutableStateFlow<List<Uri>>(emptyList())
         val attachedImages: StateFlow<List<Uri>> get() = _attachedImages
 
@@ -49,7 +56,6 @@ class CreateFeedViewModel
         private val _isUploading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isUploading: LiveData<Boolean> get() = _isUploading
 
-        val isLoading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isActivated: MediatorLiveData<Boolean> = MediatorLiveData(false)
         val isSpoiled: MutableLiveData<Boolean> = MutableLiveData(false)
         val isPublic: MutableLiveData<Boolean> = MutableLiveData(true)
@@ -57,6 +63,14 @@ class CreateFeedViewModel
 
         private var novelId: Long? = null
         private var searchedText = ""
+        private var existingImagesFeedId: Long? = null
+        private var expectedExistingImageCount = 0
+
+        /**
+         * 더 첨부할 수 있는 사진 수입니다. 아직 불러오지 못한 기존 사진도 자리를 차지합니다.
+         */
+        val remainingImageCount: Int
+            get() = MAX_IMAGE_COUNT - existingImageCount() - addedImages.size
 
         init {
             savedStateHandle.get<EditFeedModel>("FEED")?.let { feed ->
@@ -65,70 +79,95 @@ class CreateFeedViewModel
                 content.value = feed.feedContent
                 isSpoiled.value = feed.isSpoiler
                 isPublic.value = feed.isPublic
-                if (feed.imageUrls.isNotEmpty()) loadFeedImages(feed.feedId)
+                if (feed.imageUrls.isNotEmpty()) {
+                    existingImagesFeedId = feed.feedId
+                    expectedExistingImageCount = feed.imageUrls.size
+                    loadExistingImages(feed.feedId)
+                }
             }
 
             isActivated.addSource(content) { updateIsActivated() }
         }
 
         /**
-         * 기존 피드의 이미지 로드를 시작하고 성공 시 압축 후 첨부 목록에 추가합니다.
+         * 기존 피드의 사진을 모두 불러와 압축합니다. 한 장이라도 실패하면 실패 상태가 되어 저장할 수 없습니다.
          */
-        private fun loadFeedImages(feedId: Long) {
-            loadExistImages(feedId) { result ->
-                result.onSuccess { uris ->
-                    if (uris.isNotEmpty()) {
-                        addCompressedImages(uris)
-                    }
-                }
-            }
-        }
-
-        /**
-         * 피드 상세 정보를 조회하여 연관된 모든 이미지를 다운로드합니다.
-         */
-        private fun loadExistImages(
-            feedId: Long,
-            onComplete: (Result<List<Uri>>) -> Unit,
-        ) {
+        private fun loadExistingImages(feedId: Long) {
+            updateExistingImagesState(ExistingImagesState.Loading)
             viewModelScope.launch {
-                val result = runCatching {
-                    val feed = feedRepository.fetchFeed(feedId)
-                    downloadAllImages(feed.images)
-                }
-                onComplete(result)
+                val state = runCatching {
+                    downloadAndCompressExistingImages(feedId)
+                }.fold(
+                    onSuccess = { images -> ExistingImagesState.Loaded(images) },
+                    onFailure = { throwable ->
+                        if (throwable is CancellationException) throw throwable
+                        Log.e("CreateFeedViewModel", throwable.message.toString())
+                        ExistingImagesState.Failed
+                    },
+                )
+                updateExistingImagesState(state)
             }
         }
 
         /**
-         * 다수의 이미지 URL을 순차적으로 다운로드하여 Uri 리스트로 반환합니다.
+         * 피드 상세 정보를 조회해 기존 사진을 순서대로 내려받고 압축합니다. 빠지는 사진이 있으면 예외를 던집니다.
          */
-        private suspend fun downloadAllImages(imageUrls: List<String>): List<Uri> {
-            val uris = mutableListOf<Uri>()
-
-            imageUrls.forEach { url ->
-                val uri = safeDownloadImage(url)
-                uri?.let { uris.add(it) }
+        private suspend fun downloadAndCompressExistingImages(feedId: Long): List<Uri> {
+            val imageUrls = feedRepository.fetchFeed(feedId).images
+            val downloadedImages = imageUrls.map { url ->
+                checkNotNull(feedRepository.downloadImage(url).getOrThrow()) { "기존 사진을 내려받지 못했습니다." }
             }
-
-            return uris
+            val compressedImages = feedRepository.compressImages(downloadedImages)
+            check(compressedImages.size == downloadedImages.size) {
+                "기존 사진 ${downloadedImages.size}장 중 ${compressedImages.size}장만 압축했습니다."
+            }
+            return compressedImages
         }
 
         /**
-         * 단일 이미지 URL을 안전하게 다운로드합니다.
+         * 기존 사진 불러오기에 실패했을 때 처음부터 다시 불러옵니다.
          */
-        private suspend fun safeDownloadImage(url: String): Uri? =
-            runCatching {
-                feedRepository.downloadImage(url).getOrThrow()
-            }.onFailure {
-                Log.e("CreateFeedViewModel", it.message.toString())
-            }.getOrNull()
+        fun retryExistingImages() {
+            val feedId = existingImagesFeedId ?: return
+            if (existingImagesState.value != ExistingImagesState.Failed) return
+            loadExistingImages(feedId)
+        }
+
+        private fun updateExistingImagesState(state: ExistingImagesState) {
+            _existingImagesState.value = state
+            updateAttachedImages()
+            updateIsActivated()
+        }
+
+        private fun updateAddedImages(images: List<Uri>) {
+            addedImages = images
+            updateAttachedImages()
+        }
 
         /**
-         * 내용 및 카테고리 선택 여부를 확인하여 작성 완료 버튼의 활성화 상태를 갱신합니다.
+         * 기존 사진(원래 순서) 뒤에 새로 추가한 사진을 붙여 첨부 목록을 만듭니다.
+         */
+        private fun updateAttachedImages() {
+            _attachedImages.value = existingImagesState.value.loadedImages() + addedImages
+        }
+
+        private fun existingImageCount(): Int =
+            when (val state = existingImagesState.value) {
+                ExistingImagesState.None -> 0
+                ExistingImagesState.Loading, ExistingImagesState.Failed -> expectedExistingImageCount
+                is ExistingImagesState.Loaded -> state.images.size
+            }
+
+        private fun ExistingImagesState.loadedImages(): List<Uri> = (this as? ExistingImagesState.Loaded)?.images.orEmpty()
+
+        private fun ExistingImagesState.isSavable(): Boolean =
+            this == ExistingImagesState.None || this is ExistingImagesState.Loaded
+
+        /**
+         * 내용 입력 여부와 기존 사진 불러오기 상태를 확인하여 작성 완료 버튼의 활성화 상태를 갱신합니다.
          */
         private fun updateIsActivated() {
-            isActivated.value = content.value.isNullOrEmpty().not()
+            isActivated.value = content.value.isNullOrEmpty().not() && existingImagesState.value.isSavable()
         }
 
         /**
@@ -157,9 +196,11 @@ class CreateFeedViewModel
 
         /**
          * 기존에 작성된 피드 내용을 수정 요청합니다. (Repository에서 로컬 캐시 즉시 갱신 처리됨)
+         * 기존 사진을 불러오는 중이거나 불러오지 못했으면 사진이 빠진 채 저장되지 않도록 요청하지 않습니다.
          */
         fun editFeed(feedId: Long) {
             if (isUploading.value == true) return
+            if (!existingImagesState.value.isSavable()) return
             viewModelScope.launch {
                 runCatching {
                     _isUploading.value = true
@@ -297,10 +338,7 @@ class CreateFeedViewModel
          * 최대 이미지 개수를 초과하지 않는지 검증한 후 이미지 추가 프로세스를 진행합니다.
          */
         fun addImages(newImages: List<Uri>) {
-            val current = _attachedImages.value
-            val remaining = MAX_IMAGE_COUNT - current.size
-
-            if (remaining >= newImages.size) {
+            if (remainingImageCount >= newImages.size) {
                 addCompressedImages(newImages)
             } else {
                 _exceedingImageCountEvent.tryEmit(Unit)
@@ -320,7 +358,7 @@ class CreateFeedViewModel
                 runCatching {
                     feedRepository.compressImages(newImages)
                 }.onSuccess { compressedImages ->
-                    _attachedImages.value = attachedImages.value + compressedImages
+                    updateAddedImages(addedImages + compressedImages)
                 }.onFailure {
                     addCompressedImages(newImages, retryCount + 1)
                 }
@@ -328,14 +366,22 @@ class CreateFeedViewModel
         }
 
         /**
-         * 첨부된 목록에서 특정 위치의 이미지를 제거합니다.
+         * 첨부된 목록에서 특정 위치의 이미지를 제거합니다. 사용자가 지운 기존 사진은 저장할 때 빠집니다.
          */
         fun removeImage(index: Int) {
-            attachedImages.value
-                .toMutableList()
-                .also { image -> if (index in image.indices) image.removeAt(index) }
-                .let { _attachedImages.value = it }
+            val existingImages = existingImagesState.value.loadedImages()
+            when (index) {
+                in existingImages.indices -> updateExistingImagesState(
+                    ExistingImagesState.Loaded(existingImages.withoutIndex(index)),
+                )
+
+                in attachedImages.value.indices -> updateAddedImages(
+                    addedImages.withoutIndex(index - existingImages.size),
+                )
+            }
         }
+
+        private fun List<Uri>.withoutIndex(index: Int): List<Uri> = filterIndexed { i, _ -> i != index }
 
         companion object {
             const val MAX_IMAGE_COUNT: Int = 5
