@@ -2,8 +2,10 @@ package com.into.websoso.ui.novelDetail
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.into.websoso.data.library.LibraryChanges
 import com.into.websoso.data.repository.NotificationRepository
 import com.into.websoso.data.repository.NovelRepository
 import com.into.websoso.data.repository.UserNovelRepository
@@ -19,6 +21,7 @@ import javax.inject.Inject
 class NovelDetailViewModel
     @Inject
     constructor(
+        savedStateHandle: SavedStateHandle,
         private val notificationRepository: NotificationRepository,
         private val novelRepository: NovelRepository,
         private val userNovelRepository: UserNovelRepository,
@@ -33,6 +36,24 @@ class NovelDetailViewModel
         val error: LiveData<Boolean> get() = _error
         private val _isNovelNotificationEnabled = MutableLiveData<Boolean>(false)
         val isNovelNotificationEnabled: LiveData<Boolean> get() = _isNovelNotificationEnabled
+
+        private val libraryCheckpoint = LibraryChanges.checkpoint()
+
+        // If the process was recreated, it lost the previous process's in-flight writes.
+        private val restoredDetail = savedStateHandle.contains(DETAIL_OPENED)
+        private val _backResult = MutableLiveData<Boolean?>()
+        val backResult: LiveData<Boolean?> get() = _backResult
+
+        init {
+            savedStateHandle[DETAIL_OPENED] = true
+        }
+
+        fun returnToCaller() {
+            viewModelScope.launch {
+                val changed = LibraryChanges.changedSince(libraryCheckpoint)
+                _backResult.value = if (changed == false && restoredDetail) null else changed
+            }
+        }
 
         fun updateNovelDetail(novelId: Long) {
             if (loading.value == true) return
@@ -166,6 +187,7 @@ class NovelDetailViewModel
         }
 
         companion object {
+            private const val DETAIL_OPENED = "novelDetailOpened"
             const val DEFAULT_NOTIFICATION_ID: Long = -1
         }
     }

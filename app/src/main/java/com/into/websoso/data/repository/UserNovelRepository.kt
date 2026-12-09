@@ -1,5 +1,6 @@
 package com.into.websoso.data.repository
 
+import com.into.websoso.data.library.LibraryChanges
 import com.into.websoso.data.mapper.toData
 import com.into.websoso.data.model.NovelRatingEntity
 import com.into.websoso.data.remote.api.UserNovelApi
@@ -11,7 +12,7 @@ class UserNovelRepository
         private val userNovelApi: UserNovelApi,
     ) {
         suspend fun deleteUserNovel(novelId: Long) {
-            userNovelApi.deleteUserNovel(novelId)
+            LibraryChanges.write { userNovelApi.deleteUserNovel(novelId) }
         }
 
         suspend fun fetchNovelRating(novelId: Long): NovelRatingEntity = userNovelApi.fetchNovelRating(novelId).toData()
@@ -20,10 +21,12 @@ class UserNovelRepository
             novelRatingEntity: NovelRatingEntity,
             isAlreadyRated: Boolean,
         ) {
-            if (isAlreadyRated) {
-                userNovelApi.putNovelRating(novelRatingEntity.novelId!!, novelRatingEntity.toData())
-            } else {
-                userNovelApi.postNovelRating(novelRatingEntity.toData())
+            LibraryChanges.write {
+                if (isAlreadyRated) {
+                    userNovelApi.putNovelRating(novelRatingEntity.novelId!!, novelRatingEntity.toData())
+                } else {
+                    userNovelApi.postNovelRating(novelRatingEntity.toData())
+                }
             }
         }
     }

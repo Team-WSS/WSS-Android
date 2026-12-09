@@ -29,6 +29,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+internal data class LibraryPages(
+    val flow: MutableSharedFlow<PagingData<NovelUiModel>> = MutableSharedFlow(replay = 1),
+    val viewport: LibraryViewport? = null,
+)
 
 @HiltViewModel
 class LibraryViewModel
@@ -59,7 +65,27 @@ class LibraryViewModel
         private val _keywordLimitEvent = Channel<Unit>(Channel.BUFFERED)
         val keywordLimitEvent: Flow<Unit> = _keywordLimitEvent.receiveAsFlow()
 
-        val novels: MutableStateFlow<PagingData<NovelUiModel>> = MutableStateFlow(PagingData.empty())
+        private val _pages = MutableStateFlow(LibraryPages())
+        internal val pages = _pages.asStateFlow()
+        private var detailViewport: LibraryViewport? = null
+
+        internal fun rememberDetailViewport(viewport: LibraryViewport?) {
+            detailViewport = viewport
+        }
+
+        fun onDetailReturn(needsRefresh: Boolean) {
+            val viewport = detailViewport
+            detailViewport = null
+            if (needsRefresh) {
+                // A separate presenter lets the screen distinguish fresh pages from cached ones.
+                _pages.value = LibraryPages(viewport = viewport)
+                loadLibrary()
+            }
+        }
+
+        internal fun finishRestoration() {
+            if (_pages.value.viewport != null) _pages.update { it.copy(viewport = null) }
+        }
 
         init {
             loadLibrary()
@@ -99,18 +125,18 @@ class LibraryViewModel
         private fun loadLibrary() {
             pagingJob?.cancel()
 
+            val flow = _pages.value.flow
             pagingJob = viewModelScope.launch {
                 libraryRepository
                     .getLibraryFlow()
                     .map { pagingData -> pagingData.map(NovelEntity::toUiModel) }
-                    .cachedIn(viewModelScope)
-                    .collect { result ->
-                        novels.update { result }
-                    }
+                    .cachedIn(this)
+                    .collect(flow::emit)
             }
         }
 
         fun refresh() {
+            finishRestoration()
             loadLibrary()
         }
 
@@ -142,18 +168,21 @@ class LibraryViewModel
         }
 
         fun updateViewType() {
+            finishRestoration()
             _uiState.update {
                 it.copy(isGrid = !it.isGrid)
             }
         }
 
         fun resetScrollPosition() {
+            finishRestoration()
             viewModelScope.launch {
                 _scrollToTopEvent.send(Unit)
             }
         }
 
         fun updateSortCriteria(sortCriteria: SortCriteria) {
+            finishRestoration()
             viewModelScope.launch {
                 filterRepository.updateFilter(
                     sortCriteria = sortCriteria.key,
@@ -162,6 +191,7 @@ class LibraryViewModel
         }
 
         fun updateInterestedNovels() {
+            finishRestoration()
             val updatedInterested = !uiState.value.libraryFilterUiModel.isInterested
 
             viewModelScope.launch {
@@ -248,6 +278,7 @@ class LibraryViewModel
         }
 
         fun searchFilteredNovels() {
+            finishRestoration()
             val tempFilter = _tempFilterUiState.value
 
             viewModelScope.launch {

@@ -18,6 +18,7 @@ import com.into.websoso.data.feed.model.FeedsEntity
 import com.into.websoso.data.feed.repository.model.CachedFeedLikeState
 import com.into.websoso.data.feed.repository.model.LikeSyncStatus
 import com.into.websoso.data.feed.store.PendingFeedLikeStore
+import com.into.websoso.data.library.LibraryChanges
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -272,19 +273,21 @@ class UpdatedFeedRepository
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            feedApi.postFeed(
-                feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                    target = FeedRequestDto(
-                        feedContent = feedContent,
-                        novelId = novelId,
-                        isSpoiler = isSpoiler,
-                        isPublic = isPublic,
+            LibraryChanges.write(affectsLibrary = novelId != null) {
+                feedApi.postFeed(
+                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                        target = FeedRequestDto(
+                            feedContent = feedContent,
+                            novelId = novelId,
+                            isSpoiler = isSpoiler,
+                            isPublic = isPublic,
+                        ),
+                        partName = PART_NAME_FEED,
+                        fileName = FILE_NAME_FEED_JSON,
                     ),
-                    partName = PART_NAME_FEED,
-                    fileName = FILE_NAME_FEED_JSON,
-                ),
-                images = images.map { multiPartMapper.formatToMultipart(it) },
-            )
+                    images = images.map { multiPartMapper.formatToMultipart(it) },
+                )
+            }
 
             _feedRefreshEvent.emit(Unit)
         }
@@ -303,8 +306,8 @@ class UpdatedFeedRepository
         ) {
             updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
 
-            scope.launch {
-                runCatching {
+            LibraryChanges
+                .asyncWrite(scope) {
                     feedApi.putFeed(
                         feedId = feedId,
                         feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
@@ -319,10 +322,9 @@ class UpdatedFeedRepository
                         ),
                         images = images.map { multiPartMapper.formatToMultipart(it) },
                     )
-                }.onFailure {
-                    Log.e("UpdatedFeedRepository", "Failed to sync edited feed", it)
+                }.invokeOnCompletion { error ->
+                    if (error != null) Log.e("UpdatedFeedRepository", "Failed to sync edited feed", error)
                 }
-            }
         }
 
         /**
@@ -767,7 +769,7 @@ class UpdatedFeedRepository
          */
         suspend fun saveRemovedFeed(feedId: Long) {
             runCatching {
-                feedApi.deleteFeed(feedId)
+                LibraryChanges.write { feedApi.deleteFeed(feedId) }
             }.onSuccess {
                 removeFromFlow(_sosoAllFeeds, feedId)
                 removeFromFlow(_sosoRecommendedFeeds, feedId)
