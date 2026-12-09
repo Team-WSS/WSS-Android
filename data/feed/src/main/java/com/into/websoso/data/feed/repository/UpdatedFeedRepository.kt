@@ -273,19 +273,21 @@ class UpdatedFeedRepository
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            feedApi.postFeed(
-                feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                    target = FeedRequestDto(
-                        feedContent = feedContent,
-                        novelId = novelId,
-                        isSpoiler = isSpoiler,
-                        isPublic = isPublic,
+            LibraryChanges.write(affectsLibrary = novelId != null) {
+                feedApi.postFeed(
+                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                        target = FeedRequestDto(
+                            feedContent = feedContent,
+                            novelId = novelId,
+                            isSpoiler = isSpoiler,
+                            isPublic = isPublic,
+                        ),
+                        partName = PART_NAME_FEED,
+                        fileName = FILE_NAME_FEED_JSON,
                     ),
-                    partName = PART_NAME_FEED,
-                    fileName = FILE_NAME_FEED_JSON,
-                ),
-                images = images.map { multiPartMapper.formatToMultipart(it) },
-            )
+                    images = images.map { multiPartMapper.formatToMultipart(it) },
+                )
+            }
 
             _feedRefreshEvent.emit(Unit)
         }
@@ -304,25 +306,23 @@ class UpdatedFeedRepository
         ) {
             updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
 
-            scope.launch {
-                runCatching {
-                    feedApi.putFeed(
-                        feedId = feedId,
-                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                            target = FeedRequestDto(
-                                feedContent = editedFeed,
-                                novelId = novelId,
-                                isSpoiler = isSpoiler,
-                                isPublic = isPublic,
-                            ),
-                            partName = PART_NAME_FEED,
-                            fileName = FILE_NAME_FEED_JSON,
+            LibraryChanges.asyncWrite(scope) {
+                feedApi.putFeed(
+                    feedId = feedId,
+                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                        target = FeedRequestDto(
+                            feedContent = editedFeed,
+                            novelId = novelId,
+                            isSpoiler = isSpoiler,
+                            isPublic = isPublic,
                         ),
-                        images = images.map { multiPartMapper.formatToMultipart(it) },
-                    )
-                }.onFailure {
-                    Log.e("UpdatedFeedRepository", "Failed to sync edited feed", it)
-                }
+                        partName = PART_NAME_FEED,
+                        fileName = FILE_NAME_FEED_JSON,
+                    ),
+                    images = images.map { multiPartMapper.formatToMultipart(it) },
+                )
+            }.invokeOnCompletion { error ->
+                if (error != null) Log.e("UpdatedFeedRepository", "Failed to sync edited feed", error)
             }
         }
 
