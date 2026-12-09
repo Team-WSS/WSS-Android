@@ -103,7 +103,7 @@ class LibraryViewModel
                 libraryRepository
                     .getLibraryFlow()
                     .map { pagingData -> pagingData.map(NovelEntity::toUiModel) }
-                    .cachedIn(viewModelScope)
+                    .cachedIn(this)
                     .collect { result ->
                         novels.update { result }
                     }
