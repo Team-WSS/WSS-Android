@@ -18,6 +18,8 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState.Loading
+import androidx.paging.LoadState.NotLoading
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.into.websoso.core.common.extensions.collectAsEventWithLifecycle
@@ -70,7 +73,8 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
     val uiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
     val filterUiState by libraryViewModel.tempFilterUiState.collectAsStateWithLifecycle()
-    val novels = libraryViewModel.novels.collectAsLazyPagingItems()
+    val pages by libraryViewModel.pages.collectAsStateWithLifecycle()
+    val novels = pages.flow.collectAsLazyPagingItems()
     val latestEffect by rememberUpdatedState(libraryViewModel.scrollToTopEvent)
     val isNovelsRefreshing = novels.loadState.refresh is Loading
     var isShowBottomSheet by remember { mutableStateOf(false) }
@@ -78,6 +82,16 @@ fun LibraryScreen(
     var filterInitialTab by remember { mutableStateOf(LibraryFilterTab.READ_STATUS) }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    val previousNovels = pages.viewport?.let { viewport ->
+        restoreLibraryViewport(viewport, novels, onRestored = { index ->
+            if (uiState.isGrid) {
+                gridState.requestScrollToItem(index, viewport.scrollOffset)
+            } else {
+                listState.requestScrollToItem(index, viewport.scrollOffset)
+            }
+            libraryViewModel.finishRestoration()
+        })
+    }
     val bottomSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { true },
@@ -100,6 +114,11 @@ fun LibraryScreen(
 
     LibraryScreen(
         novels = novels,
+        previousNovels = previousNovels,
+        onRefresh = {
+            libraryViewModel.finishRestoration()
+            novels.refresh()
+        },
         uiState = uiState,
         filterUiState = filterUiState,
         listState = listState,
@@ -142,7 +161,30 @@ fun LibraryScreen(
             }
         },
         onToggleViewType = libraryViewModel::updateViewType,
-        onItemClick = { navigateToNovelDetailActivity(it.novelId) },
+        onItemClick = { novel ->
+            if (isMyLibrary) {
+                val items = previousNovels ?: novels.itemSnapshotList.items
+                val viewport = if (uiState.isGrid) {
+                    val layout = gridState.layoutInfo
+                    val visible = layout.visibleItemsInfo.filter {
+                        it.index < items.size && it.offset.y + it.size.height > layout.viewportStartOffset
+                    }
+                    visible.firstOrNull()?.let {
+                        LibraryViewport(items, it.index, -it.offset.y, visible.size + layout.maxSpan)
+                    }
+                } else {
+                    val layout = listState.layoutInfo
+                    val visible = layout.visibleItemsInfo.filter {
+                        it.index < items.size && it.offset + it.size > layout.viewportStartOffset
+                    }
+                    visible.firstOrNull()?.let {
+                        LibraryViewport(items, it.index, -it.offset, visible.size + 1)
+                    }
+                }
+                libraryViewModel.rememberDetailViewport(viewport)
+            }
+            navigateToNovelDetailActivity(novel.novelId)
+        },
         onSearchClick = navigateToNormalExploreActivity,
         onExploreClick = navigateToNormalExploreActivity,
         onNotificationManageClick = navigateToNotificationSettingActivity,
@@ -158,6 +200,32 @@ fun LibraryScreen(
         onResetClick = libraryViewModel::resetFilter,
         onFilterSearchClick = libraryViewModel::searchFilteredNovels,
     )
+}
+
+/** Keep showing the old page until the fresh presenter can lay out the entire target row. */
+@Composable
+private fun restoreLibraryViewport(
+    viewport: LibraryViewport,
+    novels: LazyPagingItems<NovelUiModel>,
+    onRestored: (Int) -> Unit,
+): List<NovelUiModel>? {
+    val snapshot = novels.itemSnapshotList
+    val refresh = novels.loadState.refresh
+    val append = novels.loadState.append
+    val index = remember(viewport, snapshot, refresh, append) {
+        if (refresh is NotLoading) viewport.restoredIndex(snapshot.items, append.endOfPaginationReached) else null
+    }
+    if (index != null) {
+        // Request the position in the same composition that first presents the new items.
+        SideEffect { onRestored(index) }
+        return null
+    }
+    LaunchedEffect(novels, snapshot, refresh, append) {
+        if (refresh is NotLoading && append is NotLoading && snapshot.isNotEmpty()) {
+            novels[snapshot.lastIndex] // Tell Paging to append while the old viewport is on screen.
+        }
+    }
+    return viewport.novels
 }
 
 // 당겨서 새로고침은 중첩 스크롤로 동작해 스크롤 가능한 자식이 없으면 제스처가 전달되지 않는다.
@@ -177,6 +245,8 @@ private fun RefreshableContainer(content: @Composable () -> Unit) {
 @Composable
 private fun LibraryScreen(
     novels: LazyPagingItems<NovelUiModel>,
+    previousNovels: List<NovelUiModel>?,
+    onRefresh: () -> Unit,
     uiState: LibraryUiState,
     filterUiState: LibraryFilterUiModel,
     listState: LazyListState,
@@ -212,6 +282,8 @@ private fun LibraryScreen(
     onNotificationManageClick: (() -> Unit)?,
 ) {
     val view = LocalView.current
+    val itemCount = previousNovels?.size ?: novels.itemCount
+    val novelAt: (Int) -> NovelUiModel? = previousNovels?.let { it::get } ?: novels::get
 
     Column(
         modifier = Modifier
@@ -248,11 +320,11 @@ private fun LibraryScreen(
             isRefreshing = isNovelsRefreshing,
             onRefresh = {
                 view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                novels.refresh()
+                onRefresh()
             },
         ) {
             when {
-                novels.itemCount == 0 &&
+                itemCount == 0 &&
                     novels.loadState.refresh !is Loading -> {
                     RefreshableContainer {
                         when {
@@ -273,15 +345,18 @@ private fun LibraryScreen(
 
                 uiState.isGrid -> {
                     LibraryGridList(
-                        novels = novels,
+                        itemCount = itemCount,
+                        novelAt = novelAt,
                         gridState = gridState,
+                        isAppending = previousNovels == null && novels.loadState.append is Loading,
                         onItemClick = onItemClick,
                     )
                 }
 
                 else -> {
                     LibraryList(
-                        novels = novels,
+                        itemCount = itemCount,
+                        novelAt = novelAt,
                         listState = listState,
                         onItemClick = onItemClick,
                     )

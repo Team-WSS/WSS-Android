@@ -8,12 +8,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.paging.compose.LazyPagingItems
 import com.into.websoso.feature.library.model.NovelUiModel
 
 @Composable
 internal fun LibraryList(
-    novels: LazyPagingItems<NovelUiModel>,
+    itemCount: Int,
+    novelAt: (Int) -> NovelUiModel?,
     listState: LazyListState,
     onItemClick: (NovelUiModel) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -24,8 +24,8 @@ internal fun LibraryList(
         contentPadding = PaddingValues(start = 20.dp, top = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        items(novels.itemCount) { index ->
-            novels[index]?.let { novel ->
+        items(itemCount) { index ->
+            novelAt(index)?.let { novel ->
                 LibraryListItem(
                     item = novel,
                     onClick = { onItemClick(novel) },

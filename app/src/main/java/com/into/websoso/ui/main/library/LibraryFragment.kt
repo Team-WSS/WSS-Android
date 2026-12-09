@@ -29,12 +29,8 @@ class LibraryFragment : Fragment() {
         // 상세는 조회만 해도 RESULT_OK를 반환한다. 변경 여부를 확인할 수 없으면 다시 조회한다.
         val needsRefresh = result.resultCode != NovelDetailBack.RESULT_OK ||
             result.data?.getBooleanExtra(NovelDetailActivity.EXTRA_LIBRARY_CHANGED, true) != false
-        if (isResumed) {
-            if (needsRefresh) libraryViewModel.refresh()
-            refreshOnNextResume = true
-        } else {
-            refreshOnNextResume = needsRefresh
-        }
+        libraryViewModel.onDetailReturn(needsRefresh)
+        refreshOnNextResume = isResumed
     }
 
     override fun onCreateView(
