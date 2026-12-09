@@ -436,6 +436,9 @@
     <string name="remove_popup_menu_keep_creating">계속 작성</string>
     <string name="create_feed_private">나만 보는 기록</string>
     <string name="create_feed_image_limit">%d장까지 업로드 가능해요</string>
+    <string name="create_feed_image_load_failed_title">사진을 불러오지 못했어요</string>
+    <string name="create_feed_image_load_failed_exit">나가기</string>
+    <string name="create_feed_image_load_failed_retry">다시 시도</string>
 
     <!-- 서재 뷰 -->
     <string name="storage_storage">서재</string>

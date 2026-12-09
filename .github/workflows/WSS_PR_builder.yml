@@ -53,31 +53,16 @@ jobs:
           echo kakao.app.key=\"$KAKAO_APP_KEY\" >> ./local.properties
           echo amplitude.key=\"$AMPLITUDE_KEY\" >> ./local.properties
 
-      - name: Set up reviewdog for ktlint
+      - name: Run Ktlint
         if: github.event_name == 'pull_request'
-        uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1
+        uses: ScaCap/action-ktlint@master
         with:
-          reviewdog_version: v0.21.3
-
-      - name: Run ktlint 2.0.0 on JDK 17
-        if: github.event_name == 'pull_request'
-        env:
-          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl --fail --silent --show-error --location --retry 3 \
-            https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint -o "$RUNNER_TEMP/ktlint"
-          echo "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5  $RUNNER_TEMP/ktlint" | sha256sum -c -
-
-          report="$RUNNER_TEMP/ktlint.xml"
-          "$JAVA_HOME/bin/java" -jar "$RUNNER_TEMP/ktlint" --relative --reporter="checkstyle,output=$report" || {
-            status=$?
-            # ktlint exits 1 for findings anywhere. Let reviewdog filter those to the PR's added lines.
-            if [[ $status != 1 ]] || ! grep -q '<error ' "$report"; then
-              exit "$status"
-            fi
-          }
-          reviewdog -f=checkstyle -name=ktlint -reporter=github-pr-review \
-            -filter-mode=added -level=error -fail-level=error < "$report"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          android: true
+          fail_on_error: true
+          reporter: github-pr-review
+          # 로컬 Gradle ktlint와 같은 버전. latest(2.0.0)는 Java 17이 필요해 이 액션의 Java 11 컨테이너에서 실행되지 않는다.
+          ktlint_version: 1.5.0
 
       # 2. PR용: 모든 모듈의 로직을 검증하되, 빌드(컴파일)는 앱 중심으로 효율화
       - name: Test & Assemble (PR)

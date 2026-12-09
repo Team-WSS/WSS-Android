@@ -21,8 +21,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
     private const val BASE_URL = BuildConfig.BASE_URL
-    private const val CONNECT_TIME_LIMIT = 60L
-    private const val READ_TIME_LIMIT = 30L
+    internal const val CONNECT_TIME_LIMIT = 60L
+    internal const val READ_TIME_LIMIT = 30L
     private const val WRITE_TIME_LIMIT = 15L
     private const val CONTENT_TYPE = "application/json"
     private val httpLoggingInterceptor: HttpLoggingInterceptor by lazy {
