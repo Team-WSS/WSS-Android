@@ -68,8 +68,8 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     private val novelDetailViewModel by viewModels<NovelDetailViewModel>()
     private val novelInfoViewModel by viewModels<NovelInfoViewModel>()
     private val novelFeedViewModel by viewModels<NovelFeedViewModel>()
-    private var _novelDetailMenuPopupBinding: MenuNovelDetailPopupBinding? = null
-    private val novelDetailMenuPopupBinding get() = _novelDetailMenuPopupBinding ?: error("")
+    private var menuPopupBindingOrNull: MenuNovelDetailPopupBinding? = null
+    private val novelDetailMenuPopupBinding get() = menuPopupBindingOrNull ?: error("")
     private val novelDetailToolTipBinding: ItemNovelDetailTooltipBinding by lazy {
         ItemNovelDetailTooltipBinding.inflate(layoutInflater)
     }
@@ -139,7 +139,7 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     }
 
     private fun setupPopupBinding() {
-        _novelDetailMenuPopupBinding = MenuNovelDetailPopupBinding.inflate(layoutInflater)
+        menuPopupBindingOrNull = MenuNovelDetailPopupBinding.inflate(layoutInflater)
         novelDetailMenuPopupBinding.novelDetailViewModel = novelDetailViewModel
         novelDetailMenuPopupBinding.reportError = ::navigateToReportError
         novelDetailMenuPopupBinding.deleteUserNovel = ::showDeleteUserNovelAlertDialog
@@ -216,6 +216,12 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     }
 
     private fun setupObserver() {
+        novelDetailViewModel.backResult.observe(this) { changed ->
+            val result = Intent()
+            if (changed != null) result.putExtra(EXTRA_LIBRARY_CHANGED, changed)
+            setResult(NovelDetailBack.RESULT_OK, result)
+            finish()
+        }
         novelDetailViewModel.novelDetailModel.observe(this) { novelDetail ->
             when (novelDetail.novel.isNovelNotBlank) {
                 true -> {
@@ -321,8 +327,7 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     private fun onNovelDetailButtonClick() =
         object : NovelDetailClickListener {
             override fun onNavigateBackClick() {
-                setResult(NovelDetailBack.RESULT_OK)
-                finish()
+                finishWithDetailResult()
             }
 
             override fun onShowMenuClick() {
@@ -410,10 +415,18 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
         novelDetailResultLauncher.launch(intent)
     }
 
-    private fun handleBackPressed() {
-        onBackPressedDispatcher.addCallback(this) {
+    private fun finishWithDetailResult() {
+        if (intent.getBooleanExtra(EXTRA_REPORT_LIBRARY_CHANGE, false)) {
+            novelDetailViewModel.returnToCaller()
+        } else {
             setResult(NovelDetailBack.RESULT_OK)
             finish()
+        }
+    }
+
+    private fun handleBackPressed() {
+        onBackPressedDispatcher.addCallback(this) {
+            finishWithDetailResult()
         }
     }
 
@@ -467,6 +480,8 @@ class NovelDetailActivity : BaseActivity<ActivityNovelDetailBinding>(activity_no
     }
 
     companion object {
+        const val EXTRA_REPORT_LIBRARY_CHANGE = "com.into.websoso.extra.REPORT_LIBRARY_CHANGE"
+        const val EXTRA_LIBRARY_CHANGED = "com.into.websoso.extra.LIBRARY_CHANGED"
         private const val INFO_FRAGMENT_PAGE = 0
         private const val FEED_FRAGMENT_PAGE = 1
         private const val NOVEL_ID = "NOVEL_ID"
