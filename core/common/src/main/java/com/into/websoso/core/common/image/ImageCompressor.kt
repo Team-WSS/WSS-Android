@@ -2,7 +2,7 @@ package com.into.websoso.core.common.image
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -26,25 +26,19 @@ class ImageCompressor
             withContext(Dispatchers.IO) {
                 uris.mapNotNull { uri ->
                     runCatching {
-                        val inputStream = context.contentResolver.openInputStream(uri)
-                        val bitmap = inputStream?.use { BitmapFactory.decodeStream(it) } ?: return@runCatching null
-
-                        var quality = INITIAL_QUALITY
-                        val outputStream = ByteArrayOutputStream()
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
-
-                        while (outputStream.size() > (size * MB) && quality > QUALITY_DECREMENT_STEP) {
-                            quality -= QUALITY_DECREMENT_STEP
-                            outputStream.reset()
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
-                        }
+                        val bitmap = decodeScaledBitmap(uri)
+                        val result = searchHighestQuality(
+                            maxBytes = (size * MB).toLong(),
+                            minQuality = MIN_QUALITY,
+                            maxQuality = MAX_QUALITY,
+                        ) { quality -> bitmap.encodeJpeg(quality) }
+                        bitmap.recycle()
 
                         val compressedFile = File.createTempFile("compressed_", ".jpg", context.cacheDir)
                         FileOutputStream(compressedFile).use {
-                            it.write(outputStream.toByteArray())
+                            it.write(result.bytes)
                         }
 
-                        outputStream.close()
                         Uri.fromFile(compressedFile)
                     }.onFailure {
                         it.printStackTrace()
@@ -52,9 +46,27 @@ class ImageCompressor
                 }
             }
 
+        /**
+         * 긴 변이 [MAX_LONG_SIDE] 이하가 되도록 디코딩 단계에서 줄입니다.
+         * ImageDecoder는 EXIF 회전을 적용한 방향으로 크기를 알려 주고 디코딩하므로 따로 회전하지 않습니다.
+         */
+        private fun decodeScaledBitmap(uri: Uri): Bitmap =
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+                val target = ImageSize(info.size.width, info.size.height).scaledToFit(MAX_LONG_SIDE)
+                decoder.setTargetSize(target.width, target.height)
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+
+        private fun Bitmap.encodeJpeg(quality: Int): ByteArray =
+            ByteArrayOutputStream().use { outputStream ->
+                compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
+                outputStream.toByteArray()
+            }
+
         companion object {
-            private const val INITIAL_QUALITY: Int = 100
-            private const val QUALITY_DECREMENT_STEP: Int = 5
+            private const val MAX_QUALITY: Int = 100
+            private const val MIN_QUALITY: Int = 5
+            private const val MAX_LONG_SIDE: Int = 1440
             private const val DEFAULT_MAX_IMAGE_SIZE: Double = 0.25
             private const val MB: Double = (1024 * 1024).toDouble()
         }
