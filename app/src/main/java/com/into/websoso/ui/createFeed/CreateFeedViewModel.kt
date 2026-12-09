@@ -79,7 +79,8 @@ class CreateFeedViewModel
                 content.value = feed.feedContent
                 isSpoiled.value = feed.isSpoiler
                 isPublic.value = feed.isPublic
-                if (feed.imageUrls.isNotEmpty()) {
+                // 수정 모드면 진입점이 넘긴 사진 주소와 상관없이 항상 서버에서 기존 사진을 불러온다.
+                if (feed.feedId != DEFAULT_FEED_ID) {
                     existingImagesFeedId = feed.feedId
                     expectedExistingImageCount = feed.imageUrls.size
                     loadExistingImages(feed.feedId)
@@ -114,6 +115,8 @@ class CreateFeedViewModel
          */
         private suspend fun downloadAndCompressExistingImages(feedId: Long): List<Uri> {
             val imageUrls = feedRepository.fetchFeed(feedId).images
+            // 진입점이 사진 주소를 넘기지 않았을 수 있으므로, 남은 장수 계산은 서버의 사진 수를 따른다.
+            expectedExistingImageCount = imageUrls.size
             val downloadedImages = imageUrls.map { url ->
                 checkNotNull(feedRepository.downloadImage(url).getOrThrow()) { "기존 사진을 내려받지 못했습니다." }
             }
@@ -386,5 +389,8 @@ class CreateFeedViewModel
         companion object {
             const val MAX_IMAGE_COUNT: Int = 5
             private const val MAX_RETRY_COUNT: Int = 3
+
+            // 새 글 작성을 뜻하는 feedId. CreateFeedActivity의 DEFAULT_FEED_ID와 같은 값이다.
+            private const val DEFAULT_FEED_ID: Long = -1L
         }
     }
