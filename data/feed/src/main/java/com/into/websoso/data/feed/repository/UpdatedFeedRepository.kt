@@ -18,6 +18,7 @@ import com.into.websoso.data.feed.model.FeedsEntity
 import com.into.websoso.data.feed.repository.model.CachedFeedLikeState
 import com.into.websoso.data.feed.repository.model.LikeSyncStatus
 import com.into.websoso.data.feed.store.PendingFeedLikeStore
+import com.into.websoso.data.library.LibraryChanges
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -767,7 +768,7 @@ class UpdatedFeedRepository
          */
         suspend fun saveRemovedFeed(feedId: Long) {
             runCatching {
-                feedApi.deleteFeed(feedId)
+                LibraryChanges.write { feedApi.deleteFeed(feedId) }
             }.onSuccess {
                 removeFromFlow(_sosoAllFeeds, feedId)
                 removeFromFlow(_sosoRecommendedFeeds, feedId)
