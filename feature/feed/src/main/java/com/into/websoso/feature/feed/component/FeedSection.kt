@@ -74,6 +74,7 @@ internal fun FeedSection(
     feeds: ImmutableList<FeedUiModel>,
     onProfileClick: (userId: Long, feedTab: FeedTab) -> Unit,
     onNovelClick: (novelId: Long) -> Unit,
+    onCollectionClick: (collectionId: Long) -> Unit,
     onLikeClick: (feedId: Long) -> Unit,
     onContentClick: (feedId: Long, isLiked: Boolean) -> Unit,
     onFirstItemClick: (feedId: Long, isMyFeed: Boolean) -> Unit,
@@ -135,6 +136,7 @@ internal fun FeedSection(
                             currentTab = currentTab,
                             onProfileClick = onProfileClick,
                             onNovelClick = onNovelClick,
+                            onCollectionClick = onCollectionClick,
                             onLikeClick = onLikeClick,
                             onContentClick = onContentClick,
                             onFirstItemClick = onFirstItemClick,
@@ -169,6 +171,7 @@ private fun FeedItem(
     currentTab: FeedTab,
     onProfileClick: (userId: Long, feedTab: FeedTab) -> Unit,
     onNovelClick: (novelId: Long) -> Unit,
+    onCollectionClick: (collectionId: Long) -> Unit,
     onLikeClick: (feedId: Long) -> Unit,
     onContentClick: (feedId: Long, isLiked: Boolean) -> Unit,
     onFirstItemClick: (feedId: Long, isMyFeed: Boolean) -> Unit,
@@ -324,7 +327,10 @@ private fun FeedItem(
 
         if (feed.collection != null) {
             if (feed.novel != null) Spacer(modifier = Modifier.height(height = 8.dp))
-            FeedCollectionInfo(collection = feed.collection)
+            FeedCollectionInfo(
+                collection = feed.collection,
+                onCollectionClick = onCollectionClick,
+            )
         }
 
         Spacer(modifier = Modifier.height(height = 10.dp))
@@ -495,7 +501,10 @@ private fun FeedNovelInfo(
 
 /** 작품 칩 아래에 놓이는 연결 컬렉션 칩. 「컬렉션」은 보라 글씨, 이름은 한 줄로 줄인다. */
 @Composable
-private fun FeedCollectionInfo(collection: FeedUiModel.CollectionUiModel) {
+private fun FeedCollectionInfo(
+    collection: FeedUiModel.CollectionUiModel,
+    onCollectionClick: (collectionId: Long) -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -503,7 +512,9 @@ private fun FeedCollectionInfo(collection: FeedUiModel.CollectionUiModel) {
             .background(
                 color = Primary50,
                 shape = RoundedCornerShape(size = 16.dp),
-            ).padding(horizontal = 16.dp)
+            ).debouncedClickable {
+                onCollectionClick(collection.id)
+            }.padding(horizontal = 16.dp)
             .padding(top = 12.dp, bottom = 14.dp),
     ) {
         Text(
@@ -552,6 +563,7 @@ private fun FeedSectionPreview() {
                 currentTab = FeedTab.SOSO_FEED,
                 onProfileClick = { _, _ -> },
                 onNovelClick = { },
+                onCollectionClick = { },
                 onLikeClick = { },
                 onContentClick = { _, _ -> },
                 onFirstItemClick = { _, _ -> },
