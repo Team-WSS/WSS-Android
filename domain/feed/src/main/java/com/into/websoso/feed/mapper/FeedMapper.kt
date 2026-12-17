@@ -43,7 +43,19 @@ fun FeedEntity.toDomain(): Feed =
         genreName = genreName,
         userNovelRating = userNovelRating,
         feedWriterNovelRating = feedWriterNovelRating,
+        linkedCollection = collection?.toDomain(),
     )
+
+fun LinkedCollectionEntity.toDomain(): Feed.LinkedCollection =
+    when (this) {
+        is LinkedCollectionEntity.Available -> Feed.LinkedCollection.Available(
+            id = id,
+            name = name,
+            novelCount = novelCount,
+        )
+
+        LinkedCollectionEntity.Unavailable -> Feed.LinkedCollection.Unavailable
+    }
 
 fun UserFeedsEntity.toDomain(): UserFeeds =
     UserFeeds(
@@ -104,6 +116,7 @@ fun UserFeedsEntity.UserFeedEntity.toDomain(
         genreName = this.genre,
         userNovelRating = this.userNovelRating,
         feedWriterNovelRating = this.feedWriterNovelRating,
+        linkedCollection = this.collection?.toFeedCollectionEntity()?.toDomain(),
     )
 
 fun UserFeedsEntity.UserFeedEntity.toFeedEntity(
