@@ -529,6 +529,9 @@
     <string name="collection_my">내 컬렉션</string>
     <string name="collection_liked">좋아요한 컬렉션</string>
 
+    <!-- 피드 컬렉션 연결 -->
+    <string name="collection_link_public">전체 컬렉션</string>
+
     <!-- 컬렉션 생성 뷰 -->
     <string name="collection_create_complete">완료</string>
     <string name="collection_create_private">나만 보는 컬렉션</string>
