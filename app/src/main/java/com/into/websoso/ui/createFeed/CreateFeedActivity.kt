@@ -281,7 +281,11 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                 var isCollectionSheetVisible by rememberSaveable { mutableStateOf(false) }
                 val linkedCollection by createFeedViewModel.linkedCollection.collectAsStateWithLifecycle()
 
-                CreateFeedCollectionSection(onLoadClick = { isCollectionSheetVisible = true })
+                CreateFeedCollectionSection(
+                    linkedCollection = linkedCollection,
+                    onLoadClick = { isCollectionSheetVisible = true },
+                    onRemoveClick = createFeedViewModel::clearLinkedCollection,
+                )
 
                 if (isCollectionSheetVisible) {
                     CollectionLinkBottomSheet(

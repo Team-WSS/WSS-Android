@@ -154,6 +154,14 @@ class CreateFeedViewModel
         }
 
         /**
+         * 컬렉션 연결을 풉니다. 수정 화면에서는 저장할 때 서버가 연결을 해제합니다.
+         */
+        fun clearLinkedCollection() {
+            isCollectionChangedByUser = true
+            _linkedCollection.value = null
+        }
+
+        /**
          * 기존 사진 불러오기에 실패했을 때 처음부터 다시 불러옵니다.
          */
         fun retryExistingImages() {
