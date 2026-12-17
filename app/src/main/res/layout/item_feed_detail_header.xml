@@ -278,6 +278,17 @@
                     tools:text="소설 줄거리 내용입니다...ㅇㅁㅇㄹㅁㄴㅇㄹㅁㄴㅇㄹㅁㄴㅇㄹㅁㄴㅇㄹㄴㅁㅇㄹㄴㅁㅇㄹㄴㅁㄹㄴ" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/cv_feed_detail_collection"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/cl_feed_novel_info" />
+
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/cl_feed_like"
                 android:layout_width="wrap_content"
@@ -288,7 +299,7 @@
                 android:onClick="@{(cl_feed_like) -> onClick.onLikeButtonClick(cl_feed_like, feedDetail.feed.id)}"
                 app:layout_constraintBottom_toTopOf="@+id/view_feed_indicator"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/cl_feed_novel_info"
+                app:layout_constraintTop_toBottomOf="@+id/cv_feed_detail_collection"
                 app:layout_constraintVertical_bias="0.0">
 
                 <ImageView

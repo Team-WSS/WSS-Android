@@ -49,6 +49,7 @@ import com.into.websoso.databinding.DialogRemovePopupMenuBinding
 import com.into.websoso.databinding.DialogReportPopupMenuBinding
 import com.into.websoso.databinding.MenuFeedPopupBinding
 import com.into.websoso.feature.feed.component.FeedLikeSyncNotice
+import com.into.websoso.ui.collection.CollectionActivity
 import com.into.websoso.ui.createFeed.CreateFeedActivity
 import com.into.websoso.ui.expandedFeedImage.ExpandedFeedImageActivity
 import com.into.websoso.ui.feedDetail.FeedDetailActivity.MenuType.COMMENT
@@ -109,6 +110,10 @@ class FeedDetailActivity : BaseActivity<ActivityFeedDetailBinding>(activity_feed
 
             override fun onNovelInfoClick(novelId: Long) {
                 navigateToNovelDetail(novelId)
+            }
+
+            override fun onCollectionClick(collectionId: Long) {
+                startActivity(CollectionActivity.getIntent(this@FeedDetailActivity, collectionId = collectionId))
             }
 
             override fun onProfileClick(

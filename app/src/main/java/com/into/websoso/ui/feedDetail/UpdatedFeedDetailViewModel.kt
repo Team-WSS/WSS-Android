@@ -12,6 +12,7 @@ import com.into.websoso.data.repository.NotificationRepository
 import com.into.websoso.data.repository.UserRepository
 import com.into.websoso.ui.feedDetail.model.FeedDetailModel
 import com.into.websoso.ui.feedDetail.model.FeedDetailUiState
+import com.into.websoso.ui.feedDetail.model.toFeedDetailCollectionModel
 import com.into.websoso.ui.mapper.toCommentModel
 import com.into.websoso.ui.mapper.toFeedDetailModel
 import com.into.websoso.ui.mapper.toFeedModel
@@ -134,6 +135,7 @@ class UpdatedFeedDetailViewModel
                                 feedWriterNovelRating = novelEntity.feedWriterNovelRating,
                             )
                         },
+                        collection = result.collection?.toFeedDetailCollectionModel(),
                     ),
                 )
             }.onFailure {
