@@ -1,17 +1,26 @@
 package com.into.websoso.feature.collection.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.into.websoso.core.common.extensions.debouncedClickable
 import com.into.websoso.core.designsystem.theme.Gray200
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.resource.R
@@ -23,15 +32,35 @@ private const val LINK_COVER_COUNT = 5
 @Composable
 internal fun CollectionLinkCard(
     collection: CollectionLinkItem,
+    isSelected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CollectionCardContainer(modifier.fillMaxWidth()) {
-        CollectionCardHeader(
-            name = collection.name,
-            description = collection.description,
-            novelCount = collection.novelCount,
-            showArrow = false,
-        )
+    CollectionCardContainer(
+        modifier
+            .fillMaxWidth()
+            .debouncedClickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { selected = isSelected },
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.weight(1f)) {
+                CollectionCardHeader(
+                    name = collection.name,
+                    description = collection.description,
+                    novelCount = collection.novelCount,
+                    showArrow = false,
+                )
+            }
+            Image(
+                imageVector = ImageVector.vectorResource(
+                    if (isSelected) R.drawable.ic_novel_detail_check else R.drawable.ic_novel_unselected,
+                ),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(24.dp),
+            )
+        }
         CollectionCovers(collection.novels, LINK_COVER_COUNT)
         if (!collection.isPublic) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

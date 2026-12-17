@@ -24,6 +24,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,17 +53,24 @@ import com.into.websoso.feature.collection.component.CollectionLinkCard
 import com.into.websoso.feature.collection.component.CollectionNetworkError
 import com.into.websoso.feature.collection.component.CollectionTabRow
 import com.into.websoso.feature.collection.model.CollectionLinkItem
+import com.into.websoso.feature.collection.model.CollectionLinkSelection
 import com.into.websoso.feature.collection.model.CollectionLinkTab
+import com.into.websoso.feature.collection.model.LinkableCollection
 
 /**
  * 피드에 연결할 컬렉션을 고르는 바텀시트입니다.
+ * [selectedCollection]은 이미 연결한 컬렉션으로, 처음 선택 상태가 됩니다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CollectionLinkBottomSheet(onDismiss: () -> Unit) {
+fun CollectionLinkBottomSheet(
+    selectedCollection: LinkableCollection?,
+    onDismiss: () -> Unit,
+) {
     val viewModel: CollectionLinkViewModel = hiltViewModel()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by rememberSaveable { mutableStateOf(CollectionLinkTab.MY_COLLECTION) }
+    var selection by remember { mutableStateOf(CollectionLinkSelection(selectedCollection)) }
     val collections = viewModel.collections(selectedTab).collectAsLazyPagingItems()
 
     ModalBottomSheet(
@@ -75,7 +83,9 @@ fun CollectionLinkBottomSheet(onDismiss: () -> Unit) {
         CollectionLinkContent(
             selectedTab = selectedTab,
             collections = collections,
+            selection = selection,
             onTabSelected = { selectedTab = it },
+            onCollectionClick = { selection = selection.click(it) },
             onCloseClick = onDismiss,
         )
     }
@@ -85,7 +95,9 @@ fun CollectionLinkBottomSheet(onDismiss: () -> Unit) {
 private fun CollectionLinkContent(
     selectedTab: CollectionLinkTab,
     collections: LazyPagingItems<CollectionLinkItem>,
+    selection: CollectionLinkSelection,
     onTabSelected: (CollectionLinkTab) -> Unit,
+    onCollectionClick: (CollectionLinkItem) -> Unit,
     onCloseClick: () -> Unit,
 ) {
     Column(
@@ -105,7 +117,11 @@ private fun CollectionLinkContent(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            CollectionLinkList(collections = collections)
+            CollectionLinkList(
+                collections = collections,
+                selection = selection,
+                onCollectionClick = onCollectionClick,
+            )
             CollectionLinkListState(
                 tab = selectedTab,
                 collections = collections,
@@ -148,7 +164,11 @@ private fun CollectionLinkHeader(onCloseClick: () -> Unit) {
 }
 
 @Composable
-private fun CollectionLinkList(collections: LazyPagingItems<CollectionLinkItem>) {
+private fun CollectionLinkList(
+    collections: LazyPagingItems<CollectionLinkItem>,
+    selection: CollectionLinkSelection,
+    onCollectionClick: (CollectionLinkItem) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -157,7 +177,11 @@ private fun CollectionLinkList(collections: LazyPagingItems<CollectionLinkItem>)
     ) {
         items(count = collections.itemCount, key = collections.itemKey { it.id }) { index ->
             collections[index]?.let { collection ->
-                CollectionLinkCard(collection = collection)
+                CollectionLinkCard(
+                    collection = collection,
+                    isSelected = selection.isSelected(collection),
+                    onClick = { onCollectionClick(collection) },
+                )
             }
         }
         if (collections.loadState.append is LoadState.Loading) {
