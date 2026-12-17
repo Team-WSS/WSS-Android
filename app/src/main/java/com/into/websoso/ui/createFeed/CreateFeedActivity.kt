@@ -36,6 +36,7 @@ import com.into.websoso.core.resource.R.string.tv_create_feed_characters_count
 import com.into.websoso.core.resource.R.string.wset_create_feed_search_novel
 import com.into.websoso.databinding.ActivityCreateFeedBinding
 import com.into.websoso.ui.createFeed.CreateFeedViewModel.Companion.MAX_IMAGE_COUNT
+import com.into.websoso.ui.createFeed.component.CreateFeedCollectionSection
 import com.into.websoso.ui.createFeed.component.CreateFeedImageContainer
 import com.into.websoso.ui.createFeed.component.CreateFeedImageLoadFailedDialog
 import com.into.websoso.ui.createFeed.model.ExistingImagesState
@@ -83,6 +84,7 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
         setupObservers()
         setupEventCollectors()
         setupCreateFeedImageContainer()
+        setupCreateFeedCollectionSection()
         setupLoadingAnimation()
         tracker.trackEvent("write")
     }
@@ -261,6 +263,14 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                         onRetryClick = createFeedViewModel::retryExistingImages,
                     )
                 }
+            }
+        }
+    }
+
+    private fun setupCreateFeedCollectionSection() {
+        binding.cvCreateFeedCollection.setContent {
+            WebsosoTheme {
+                CreateFeedCollectionSection(onLoadClick = {})
             }
         }
     }
