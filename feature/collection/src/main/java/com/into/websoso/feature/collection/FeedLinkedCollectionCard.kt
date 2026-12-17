@@ -1,10 +1,29 @@
 package com.into.websoso.feature.collection
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.into.websoso.core.common.extensions.debouncedClickable
+import com.into.websoso.core.designsystem.theme.Gray200
+import com.into.websoso.core.designsystem.theme.Gray300
+import com.into.websoso.core.designsystem.theme.Gray50
+import com.into.websoso.core.designsystem.theme.WebsosoTheme
+import com.into.websoso.core.resource.R
 import com.into.websoso.domain.collection.model.CollectionNovel
 import com.into.websoso.feature.collection.component.CollectionCardContainer
 import com.into.websoso.feature.collection.component.CollectionCardHeader
@@ -42,5 +61,40 @@ fun FeedLinkedCollectionCard(
             },
             coverCount = FEED_COVER_COUNT,
         )
+    }
+}
+
+/**
+ * 피드에 연결했지만 삭제·비공개·차단으로 볼 수 없는 컬렉션의 안내 카드입니다. 누를 수 없습니다.
+ */
+@Composable
+fun FeedUnavailableCollectionCard(modifier: Modifier = Modifier) {
+    CollectionCardContainer(modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.feed_collection_unavailable_title),
+                color = Gray300,
+                style = WebsosoTheme.typography.title2,
+            )
+            Text(
+                text = stringResource(R.string.feed_collection_unavailable_description),
+                color = Gray200,
+                style = WebsosoTheme.typography.label2,
+            )
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(108.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Gray50),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_collection_empty),
+                contentDescription = null,
+                modifier = Modifier.size(39.dp, 48.dp),
+            )
+        }
     }
 }

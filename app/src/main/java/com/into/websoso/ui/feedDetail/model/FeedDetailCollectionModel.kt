@@ -11,10 +11,12 @@ sealed interface FeedDetailCollectionModel {
         val novelCount: Int,
         val novelImages: List<String>,
     ) : FeedDetailCollectionModel
+
+    /** 삭제·비공개·차단으로 볼 수 없는 컬렉션입니다. 안내 카드만 보여주고 누를 수 없습니다. */
+    data object Unavailable : FeedDetailCollectionModel
 }
 
-/** 사용할 수 없는 컬렉션은 아직 보여주지 않습니다. */
-fun FeedDetailEntity.CollectionEntity.toFeedDetailCollectionModel(): FeedDetailCollectionModel? =
+fun FeedDetailEntity.CollectionEntity.toFeedDetailCollectionModel(): FeedDetailCollectionModel =
     when (this) {
         is FeedDetailEntity.CollectionEntity.Available -> FeedDetailCollectionModel.Available(
             id = id,
@@ -24,5 +26,5 @@ fun FeedDetailEntity.CollectionEntity.toFeedDetailCollectionModel(): FeedDetailC
             novelImages = novelImages,
         )
 
-        FeedDetailEntity.CollectionEntity.Unavailable -> null
+        FeedDetailEntity.CollectionEntity.Unavailable -> FeedDetailCollectionModel.Unavailable
     }

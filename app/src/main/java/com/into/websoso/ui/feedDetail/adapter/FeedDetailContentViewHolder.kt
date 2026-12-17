@@ -8,6 +8,7 @@ import com.into.websoso.core.common.util.getS3ImageUrl
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.databinding.ItemFeedDetailHeaderBinding
 import com.into.websoso.feature.collection.FeedLinkedCollectionCard
+import com.into.websoso.feature.collection.FeedUnavailableCollectionCard
 import com.into.websoso.ui.feedDetail.FeedDetailClickListener
 import com.into.websoso.ui.feedDetail.component.AdaptationFeedImageContainer
 import com.into.websoso.ui.feedDetail.model.FeedDetailCollectionModel
@@ -47,6 +48,8 @@ class FeedDetailContentViewHolder(
                         novelImageUrls = collection.novelImages,
                         onClick = { feedDetailClickListener.onCollectionClick(collection.id) },
                     )
+
+                    FeedDetailCollectionModel.Unavailable -> FeedUnavailableCollectionCard()
 
                     null -> Unit
                 }
