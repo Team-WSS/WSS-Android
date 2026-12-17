@@ -2,6 +2,7 @@ package com.into.websoso.feed.mapper
 
 import com.into.websoso.data.feed.model.FeedEntity
 import com.into.websoso.data.feed.model.FeedsEntity
+import com.into.websoso.data.feed.model.LinkedCollectionEntity
 import com.into.websoso.feed.model.Feed
 import com.into.websoso.feed.model.Feeds
 import com.into.websoso.feed.model.UserFeeds
@@ -136,5 +137,16 @@ fun UserFeedsEntity.UserFeedEntity.toFeedEntity(
         genreName = this.genre,
         userNovelRating = this.userNovelRating,
         feedWriterNovelRating = this.feedWriterNovelRating,
-        collection = null,
+        collection = this.collection?.toFeedCollectionEntity(),
     )
+
+private fun UserFeedsEntity.UserFeedCollectionEntity.toFeedCollectionEntity(): LinkedCollectionEntity =
+    when (this) {
+        is UserFeedsEntity.UserFeedCollectionEntity.Available -> LinkedCollectionEntity.Available(
+            id = id,
+            name = name,
+            novelCount = novelCount,
+        )
+
+        UserFeedsEntity.UserFeedCollectionEntity.Unavailable -> LinkedCollectionEntity.Unavailable
+    }

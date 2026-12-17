@@ -1,5 +1,6 @@
 package com.into.websoso.core.network.datasource.user.model
 
+import com.into.websoso.core.network.datasource.feed.model.response.FeedCollectionResponseDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -50,5 +51,8 @@ data class UserFeedsResponseDto(
         val feedWriterNovelRating: Float?,
         @SerialName("title")
         val title: String?,
+        // 운영 서버에 아직 없는 필드라 빠져도 파싱되도록 기본값을 둔다.
+        @SerialName("collection")
+        val collection: FeedCollectionResponseDto? = null,
     )
 }
