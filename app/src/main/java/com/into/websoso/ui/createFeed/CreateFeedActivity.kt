@@ -28,12 +28,14 @@ import com.into.websoso.core.common.util.SingleEventHandler
 import com.into.websoso.core.common.util.collectWithLifecycle
 import com.into.websoso.core.common.util.getAdaptedParcelableExtra
 import com.into.websoso.core.common.util.showWebsosoSnackBar
+import com.into.websoso.core.common.util.showWebsosoToast
 import com.into.websoso.core.common.util.tracker.Tracker
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.resource.R.drawable.ic_blocked_user_snack_bar
 import com.into.websoso.core.resource.R.drawable.ic_load_load
 import com.into.websoso.core.resource.R.drawable.ic_novel_detail_check
 import com.into.websoso.core.resource.R.string.create_feed_image_limit
+import com.into.websoso.core.resource.R.string.create_feed_unlinkable_collection
 import com.into.websoso.core.resource.R.string.feed_create_done
 import com.into.websoso.core.resource.R.string.tv_create_feed_characters_count
 import com.into.websoso.core.resource.R.string.wset_create_feed_search_novel
@@ -243,6 +245,13 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                 binding.root,
                 getString(create_feed_image_limit, MAX_IMAGE_COUNT),
                 ic_blocked_user_snack_bar,
+            )
+        }
+        createFeedViewModel.unlinkableCollectionEvent.collectWithLifecycle(this) {
+            showWebsosoToast(
+                context = this,
+                message = getString(create_feed_unlinkable_collection),
+                icon = ic_blocked_user_snack_bar,
             )
         }
         createFeedViewModel.updateFeedSuccessEvent.collectWithLifecycle(this) {

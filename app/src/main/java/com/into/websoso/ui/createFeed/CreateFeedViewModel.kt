@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.into.websoso.data.feed.model.FeedDetailEntity
 import com.into.websoso.data.feed.repository.UpdatedFeedRepository
+import com.into.websoso.data.feed.repository.model.UnlinkableCollectionException
 import com.into.websoso.domain.usecase.GetSearchedNovelsUseCase
 import com.into.websoso.ui.createFeed.model.ExistingImagesState
 import com.into.websoso.ui.createFeed.model.LinkedCollectionModel
@@ -60,6 +61,9 @@ class CreateFeedViewModel
 
         private val _updateFeedSuccessEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
         val updateFeedSuccessEvent: SharedFlow<Unit> get() = _updateFeedSuccessEvent.asSharedFlow()
+
+        private val _unlinkableCollectionEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
+        val unlinkableCollectionEvent: SharedFlow<Unit> get() = _unlinkableCollectionEvent.asSharedFlow()
 
         private val _isUploading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isUploading: LiveData<Boolean> get() = _isUploading
@@ -216,8 +220,9 @@ class CreateFeedViewModel
                 }.onSuccess {
                     _isUploading.value = false
                     _updateFeedSuccessEvent.emit(Unit)
-                }.onFailure {
+                }.onFailure { throwable ->
                     _isUploading.value = false
+                    handleSaveFailure(throwable)
                 }
             }
         }
@@ -244,10 +249,21 @@ class CreateFeedViewModel
                 }.onSuccess {
                     _isUploading.value = false
                     _updateFeedSuccessEvent.emit(Unit)
-                }.onFailure {
+                }.onFailure { throwable ->
                     _isUploading.value = false
+                    handleSaveFailure(throwable)
                 }
             }
+        }
+
+        /**
+         * 연결한 컬렉션을 서버가 쓸 수 없다고 거절하면(비공개·차단·없음) 연결을 풀고 안내합니다.
+         * 피드는 저장되지 않았으므로 사용자가 다시 저장하면 컬렉션 없이 저장됩니다.
+         */
+        private suspend fun handleSaveFailure(throwable: Throwable) {
+            if (throwable !is UnlinkableCollectionException) return
+            clearLinkedCollection()
+            _unlinkableCollectionEvent.emit(Unit)
         }
 
         /**

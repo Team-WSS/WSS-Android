@@ -443,6 +443,7 @@
     <string name="create_feed_load_collection">컬렉션 불러오기</string>
     <string name="create_feed_collection_label">컬렉션</string>
     <string name="create_feed_remove_collection">컬렉션 연결 해제</string>
+    <string name="create_feed_unlinkable_collection">연결할 수 없는 컬렉션이에요</string>
 
     <!-- 서재 뷰 -->
     <string name="storage_storage">서재</string>
