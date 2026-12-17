@@ -13,4 +13,6 @@ data class FeedRequestDto(
     val isSpoiler: Boolean,
     @SerialName("isPublic")
     val isPublic: Boolean,
+    @SerialName("collectionId")
+    val collectionId: Long?,
 )

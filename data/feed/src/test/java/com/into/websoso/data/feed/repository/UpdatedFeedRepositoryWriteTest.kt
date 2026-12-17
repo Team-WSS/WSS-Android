@@ -24,12 +24,12 @@ class UpdatedFeedRepositoryWriteTest {
             api.response.complete(Unit)
 
             val beforeUnlinked = LibraryChanges.checkpoint()
-            repository.saveFeed("일상 글", novelId = null, isSpoiler = false, isPublic = true, images = emptyList())
+            repository.saveFeed("일상 글", novelId = null, collectionId = null, isSpoiler = false, isPublic = true, images = emptyList())
             assertEquals(1, api.postCalls)
             assertEquals(false, LibraryChanges.changedSince(beforeUnlinked))
 
             val beforeLinked = LibraryChanges.checkpoint()
-            repository.saveFeed("작품 감상", novelId = 44L, isSpoiler = false, isPublic = true, images = emptyList())
+            repository.saveFeed("작품 감상", novelId = 44L, collectionId = null, isSpoiler = false, isPublic = true, images = emptyList())
             assertEquals(2, api.postCalls)
             assertEquals(true, LibraryChanges.changedSince(beforeLinked))
         }
@@ -43,7 +43,7 @@ class UpdatedFeedRepositoryWriteTest {
             val before = LibraryChanges.checkpoint()
 
             val result = runCatching {
-                repository.saveFeed("작품 감상", novelId = 44L, isSpoiler = false, isPublic = true, images = emptyList())
+                repository.saveFeed("작품 감상", novelId = 44L, collectionId = null, isSpoiler = false, isPublic = true, images = emptyList())
             }
 
             assertEquals(rejection.message, (result.exceptionOrNull() as? IllegalStateException)?.message)
@@ -65,7 +65,15 @@ class UpdatedFeedRepositoryWriteTest {
             )
             val before = LibraryChanges.checkpoint()
 
-            repository.saveEditedFeed(7L, "수정한 글", novelId = null, isSpoiler = false, isPublic = true, images = emptyList())
+            repository.saveEditedFeed(
+                7L,
+                "수정한 글",
+                novelId = null,
+                collectionId = null,
+                isSpoiler = false,
+                isPublic = true,
+                images = emptyList(),
+            )
             assertEquals(
                 "수정한 글",
                 repository.sosoAllFeeds.value
@@ -88,7 +96,15 @@ class UpdatedFeedRepositoryWriteTest {
             api.response.complete(Unit)
             val before = LibraryChanges.checkpoint()
 
-            repository.saveEditedFeed(7L, "수정한 감상", novelId = 44L, isSpoiler = false, isPublic = true, images = emptyList())
+            repository.saveEditedFeed(
+                7L,
+                "수정한 감상",
+                novelId = 44L,
+                collectionId = null,
+                isSpoiler = false,
+                isPublic = true,
+                images = emptyList(),
+            )
 
             assertEquals(true, LibraryChanges.changedSince(before))
             assertEquals(listOf(7L), api.putIds)
@@ -100,7 +116,15 @@ class UpdatedFeedRepositoryWriteTest {
             val repository = createRepository(api, FakePendingFeedLikeStore())
             val before = LibraryChanges.checkpoint()
 
-            repository.saveEditedFeed(7L, "수정한 감상", novelId = 44L, isSpoiler = false, isPublic = true, images = emptyList())
+            repository.saveEditedFeed(
+                7L,
+                "수정한 감상",
+                novelId = 44L,
+                collectionId = null,
+                isSpoiler = false,
+                isPublic = true,
+                images = emptyList(),
+            )
             api.response.completeExceptionally(IllegalStateException("Edit rejected"))
             runCurrent()
 
