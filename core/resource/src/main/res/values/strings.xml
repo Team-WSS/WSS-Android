@@ -534,6 +534,7 @@
     <string name="collection_link_title">컬렉션 불러오기</string>
     <string name="collection_link_close">닫기</string>
     <string name="collection_link_connect">해당 컬렉션 연결</string>
+    <string name="collection_link_private_unavailable">나만 보는 컬렉션은 연결할 수 없어요</string>
 
     <!-- 컬렉션 생성 뷰 -->
     <string name="collection_create_complete">완료</string>

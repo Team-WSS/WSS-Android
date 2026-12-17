@@ -1,5 +1,6 @@
 package com.into.websoso.feature.collection
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -70,6 +72,7 @@ fun CollectionLinkBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val viewModel: CollectionLinkViewModel = hiltViewModel()
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by rememberSaveable { mutableStateOf(CollectionLinkTab.MY_COLLECTION) }
     var selection by remember { mutableStateOf(CollectionLinkSelection(selectedCollection)) }
@@ -87,7 +90,12 @@ fun CollectionLinkBottomSheet(
             collections = collections,
             selection = selection,
             onTabSelected = { selectedTab = it },
-            onCollectionClick = { selection = selection.click(it) },
+            onCollectionClick = { collection ->
+                if (!selection.isSelectable(collection)) {
+                    Toast.makeText(context, R.string.collection_link_private_unavailable, Toast.LENGTH_SHORT).show()
+                }
+                selection = selection.click(collection)
+            },
             onConnectClick = { selection.selected?.let(onConnect) },
             onCloseClick = onDismiss,
         )

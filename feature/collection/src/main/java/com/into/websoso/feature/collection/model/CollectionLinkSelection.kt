@@ -9,11 +9,17 @@ internal data class CollectionLinkSelection(
 ) {
     fun isSelected(item: CollectionLinkItem): Boolean = selected?.id == item.id
 
-    /** 고른 카드를 다시 누르면 선택을 풀고, 다른 카드를 누르면 그 카드로 바꿉니다. */
+    /** 나만 보는(비공개) 컬렉션은 피드에 연결할 수 없어 고를 수 없습니다. */
+    fun isSelectable(item: CollectionLinkItem): Boolean = item.isPublic
+
+    /**
+     * 고른 카드를 다시 누르면 선택을 풀고, 다른 카드를 누르면 그 카드로 바꿉니다.
+     * 고를 수 없는 카드를 누르면 선택을 그대로 둡니다.
+     */
     fun click(item: CollectionLinkItem): CollectionLinkSelection =
-        if (isSelected(item)) {
-            CollectionLinkSelection()
-        } else {
-            CollectionLinkSelection(LinkableCollection(id = item.id, name = item.name))
+        when {
+            !isSelectable(item) -> this
+            isSelected(item) -> CollectionLinkSelection()
+            else -> CollectionLinkSelection(LinkableCollection(id = item.id, name = item.name))
         }
 }
