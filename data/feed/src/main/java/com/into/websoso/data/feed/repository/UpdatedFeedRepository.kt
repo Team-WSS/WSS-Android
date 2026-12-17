@@ -296,9 +296,10 @@ class UpdatedFeedRepository
 
         /**
          * 기존 피드를 수정합니다.
-         * 로컬 캐시의 데이터를 즉시 교체하여 화면에 반영한 뒤, 백그라운드에서 서버와 동기화합니다.
+         * 서버 저장이 성공한 뒤에 로컬 캐시를 갱신하고, 실패하면 예외를 호출자에게 그대로 던집니다.
+         * 수정은 전체 교체 방식이라 collectionId가 null이면 서버가 컬렉션 연결을 해제합니다.
          */
-        fun saveEditedFeed(
+        suspend fun saveEditedFeed(
             feedId: Long,
             editedFeed: String,
             novelId: Long?,
@@ -307,28 +308,25 @@ class UpdatedFeedRepository
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
-
-            LibraryChanges
-                .asyncWrite(scope) {
-                    feedApi.putFeed(
-                        feedId = feedId,
-                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                            target = FeedRequestDto(
-                                feedContent = editedFeed,
-                                novelId = novelId,
-                                isSpoiler = isSpoiler,
-                                isPublic = isPublic,
-                                collectionId = collectionId,
-                            ),
-                            partName = PART_NAME_FEED,
-                            fileName = FILE_NAME_FEED_JSON,
+            LibraryChanges.write {
+                feedApi.putFeed(
+                    feedId = feedId,
+                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                        target = FeedRequestDto(
+                            feedContent = editedFeed,
+                            novelId = novelId,
+                            isSpoiler = isSpoiler,
+                            isPublic = isPublic,
+                            collectionId = collectionId,
                         ),
-                        images = images.map { multiPartMapper.formatToMultipart(it) },
-                    )
-                }.invokeOnCompletion { error ->
-                    if (error != null) Log.e("UpdatedFeedRepository", "Failed to sync edited feed", error)
-                }
+                        partName = PART_NAME_FEED,
+                        fileName = FILE_NAME_FEED_JSON,
+                    ),
+                    images = images.map { multiPartMapper.formatToMultipart(it) },
+                )
+            }
+
+            updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
         }
 
         /**

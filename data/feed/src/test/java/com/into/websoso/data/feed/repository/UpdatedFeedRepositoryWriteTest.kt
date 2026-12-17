@@ -52,7 +52,7 @@ class UpdatedFeedRepositoryWriteTest {
         }
 
     @Test
-    fun `기존 글의 작품 연결을 해제하면 로컬 수정 후 서버 저장이 성공해야 서재 변경을 확정한다`() =
+    fun `기존 글의 작품 연결을 해제하면 서버 저장이 성공한 뒤에 로컬 캐시를 고치고 서재 변경을 확정한다`() =
         runTest {
             api.feeds.feedsResponse = feedsResponseOf(feedResponse(feedId = 7L, isLiked = false, likeCount = 0))
             val repository = createRepository(api, FakePendingFeedLikeStore())
@@ -65,28 +65,38 @@ class UpdatedFeedRepositoryWriteTest {
             )
             val before = LibraryChanges.checkpoint()
 
-            repository.saveEditedFeed(
-                7L,
-                "수정한 글",
-                novelId = null,
-                collectionId = null,
-                isSpoiler = false,
-                isPublic = true,
-                images = emptyList(),
+            val save = async {
+                repository.saveEditedFeed(
+                    7L,
+                    "수정한 글",
+                    novelId = null,
+                    collectionId = null,
+                    isSpoiler = false,
+                    isPublic = true,
+                    images = emptyList(),
+                )
+            }
+            runCurrent()
+            val changed = async(start = CoroutineStart.UNDISPATCHED) { LibraryChanges.changedSince(before) }
+            assertEquals(listOf(7L), api.putIds)
+            assertFalse(save.isCompleted)
+            assertFalse(changed.isCompleted)
+            assertEquals(
+                "content-7",
+                repository.sosoAllFeeds.value
+                    .feed(7L)
+                    .content,
             )
+
+            api.response.complete(Unit)
+            save.await()
+            assertEquals(true, changed.await())
             assertEquals(
                 "수정한 글",
                 repository.sosoAllFeeds.value
                     .feed(7L)
                     .content,
             )
-            val changed = async(start = CoroutineStart.UNDISPATCHED) { LibraryChanges.changedSince(before) }
-            runCurrent()
-            assertEquals(listOf(7L), api.putIds)
-            assertFalse(changed.isCompleted)
-
-            api.response.complete(Unit)
-            assertEquals(true, changed.await())
         }
 
     @Test
@@ -111,25 +121,36 @@ class UpdatedFeedRepositoryWriteTest {
         }
 
     @Test
-    fun `기존 글의 서버 수정이 거절되면 서재 변경을 기록하지 않는다`() =
+    fun `기존 글의 서버 수정이 거절되면 예외를 전달하고 로컬 캐시와 서재 변경을 그대로 둔다`() =
         runTest {
+            api.feeds.feedsResponse = feedsResponseOf(feedResponse(feedId = 7L, isLiked = false, likeCount = 0))
             val repository = createRepository(api, FakePendingFeedLikeStore())
+            repository.fetchFeeds(lastFeedId = 0L, size = 10, feedsOption = "ALL")
+            val rejection = IllegalStateException("Edit rejected")
+            api.response.completeExceptionally(rejection)
             val before = LibraryChanges.checkpoint()
 
-            repository.saveEditedFeed(
-                7L,
-                "수정한 감상",
-                novelId = 44L,
-                collectionId = null,
-                isSpoiler = false,
-                isPublic = true,
-                images = emptyList(),
-            )
-            api.response.completeExceptionally(IllegalStateException("Edit rejected"))
-            runCurrent()
+            val result = runCatching {
+                repository.saveEditedFeed(
+                    7L,
+                    "수정한 감상",
+                    novelId = 44L,
+                    collectionId = 3L,
+                    isSpoiler = false,
+                    isPublic = true,
+                    images = emptyList(),
+                )
+            }
 
+            assertEquals(rejection.message, (result.exceptionOrNull() as? IllegalStateException)?.message)
             assertEquals(listOf(7L), api.putIds)
             assertEquals(false, LibraryChanges.changedSince(before))
+            assertEquals(
+                "content-7",
+                repository.sosoAllFeeds.value
+                    .feed(7L)
+                    .content,
+            )
         }
 
     private class WriteFeedApi(
