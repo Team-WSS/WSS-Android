@@ -3,6 +3,7 @@ package com.into.websoso.data.feed.mapper
 import com.into.websoso.core.network.datasource.feed.model.response.CommentResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.CommentsResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedCollectionResponseDto
+import com.into.websoso.core.network.datasource.feed.model.response.FeedDetailCollectionResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedDetailResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedsResponseDto
@@ -55,7 +56,24 @@ fun FeedDetailResponseDto.toData(): FeedDetailEntity =
                 description = novelDescription.orEmpty(),
             )
         },
+        collection = collection?.toData(),
     )
+
+/**
+ * 사용 가능하다고 해도 ID나 이름이 없으면 이동하거나 보여줄 수 없어 사용 불가로 봅니다.
+ */
+fun FeedDetailCollectionResponseDto.toData(): FeedDetailEntity.CollectionEntity {
+    val id = collectionId
+    val name = collectionName
+    if (isAvailable != true || id == null || name == null) return FeedDetailEntity.CollectionEntity.Unavailable
+    return FeedDetailEntity.CollectionEntity.Available(
+        id = id,
+        name = name,
+        description = collectionDescription,
+        novelCount = novelCount ?: 0,
+        novelImages = novelImages.orEmpty(),
+    )
+}
 
 fun FeedResponseDto.toData(): FeedEntity =
     FeedEntity(
