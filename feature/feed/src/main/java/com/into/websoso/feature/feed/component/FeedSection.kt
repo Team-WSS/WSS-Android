@@ -51,6 +51,8 @@ import com.into.websoso.core.designsystem.theme.Black
 import com.into.websoso.core.designsystem.theme.Gray200
 import com.into.websoso.core.designsystem.theme.Gray50
 import com.into.websoso.core.designsystem.theme.GrayToast
+import com.into.websoso.core.designsystem.theme.Primary100
+import com.into.websoso.core.designsystem.theme.Primary50
 import com.into.websoso.core.designsystem.theme.Secondary100
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.designsystem.theme.White
@@ -320,6 +322,11 @@ private fun FeedItem(
             )
         }
 
+        if (feed.collection != null) {
+            if (feed.novel != null) Spacer(modifier = Modifier.height(height = 8.dp))
+            FeedCollectionInfo(collection = feed.collection)
+        }
+
         Spacer(modifier = Modifier.height(height = 10.dp))
 
         val showSpoilerLabel = feed.isMyFeed && feed.isSpoiler
@@ -483,6 +490,51 @@ private fun FeedNovelInfo(
                 )
             }
         }
+    }
+}
+
+/** 작품 칩 아래에 놓이는 연결 컬렉션 칩. 「컬렉션」은 보라 글씨, 이름은 한 줄로 줄인다. */
+@Composable
+private fun FeedCollectionInfo(collection: FeedUiModel.CollectionUiModel) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = Primary50,
+                shape = RoundedCornerShape(size = 16.dp),
+            ).padding(horizontal = 16.dp)
+            .padding(top = 12.dp, bottom = 14.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.feed_collection_label),
+            style = WebsosoTheme.typography.title3,
+            color = Primary100,
+        )
+
+        Text(
+            text = collection.name,
+            style = WebsosoTheme.typography.title3,
+            color = Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(weight = 1f)
+                .padding(start = 6.dp),
+        )
+
+        Text(
+            text = stringResource(R.string.feed_collection_novel_count, collection.novelCount),
+            style = WebsosoTheme.typography.label1,
+            color = Gray200,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp, end = 6.dp),
+        )
+
+        Icon(
+            imageVector = ImageVector.vectorResource(id = ic_navigate_right),
+            contentDescription = null,
+        )
     }
 }
 
