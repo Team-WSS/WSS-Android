@@ -188,7 +188,7 @@ class CreateFeedViewModel
                     feedRepository.saveFeed(
                         feedContent = content.value.orEmpty(),
                         novelId = novelId,
-                        collectionId = null,
+                        collectionId = linkedCollection.value?.id,
                         isSpoiler = isSpoiled.value ?: false,
                         isPublic = isPublic.value ?: true,
                         images = attachedImages.value,
@@ -216,7 +216,7 @@ class CreateFeedViewModel
                         feedId = feedId,
                         editedFeed = content.value.orEmpty(),
                         novelId = novelId,
-                        collectionId = null,
+                        collectionId = linkedCollection.value?.id,
                         isSpoiler = isSpoiled.value ?: false,
                         isPublic = isPublic.value ?: true,
                         images = attachedImages.value,
