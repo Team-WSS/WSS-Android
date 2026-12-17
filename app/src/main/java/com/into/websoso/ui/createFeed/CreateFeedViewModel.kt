@@ -8,9 +8,11 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.into.websoso.data.feed.model.FeedDetailEntity
 import com.into.websoso.data.feed.repository.UpdatedFeedRepository
 import com.into.websoso.domain.usecase.GetSearchedNovelsUseCase
 import com.into.websoso.ui.createFeed.model.ExistingImagesState
+import com.into.websoso.ui.createFeed.model.LinkedCollectionModel
 import com.into.websoso.ui.createFeed.model.SearchNovelUiState
 import com.into.websoso.ui.feedDetail.model.EditFeedModel
 import com.into.websoso.ui.mapper.toUi
@@ -43,6 +45,9 @@ class CreateFeedViewModel
         val existingImagesState: StateFlow<ExistingImagesState> get() = _existingImagesState
 
         private var addedImages: List<Uri> = emptyList()
+
+        private val _linkedCollection = MutableStateFlow<LinkedCollectionModel?>(null)
+        val linkedCollection: StateFlow<LinkedCollectionModel?> get() = _linkedCollection
 
         private val _attachedImages = MutableStateFlow<List<Uri>>(emptyList())
         val attachedImages: StateFlow<List<Uri>> get() = _attachedImages
@@ -109,10 +114,13 @@ class CreateFeedViewModel
         }
 
         /**
-         * 피드 상세 정보를 조회해 기존 사진을 순서대로 내려받고 압축합니다. 빠지는 사진이 있으면 예외를 던집니다.
+         * 피드 상세 정보를 조회해 기존 연결 컬렉션을 채우고, 기존 사진을 순서대로 내려받고 압축합니다.
+         * 빠지는 사진이 있으면 예외를 던집니다.
          */
         private suspend fun downloadAndCompressExistingImages(feedId: Long): List<Uri> {
-            val imageUrls = feedRepository.fetchFeed(feedId).images
+            val feed = feedRepository.fetchFeed(feedId)
+            updateExistingCollection(feed.collection)
+            val imageUrls = feed.images
             val downloadedImages = imageUrls.map { url ->
                 checkNotNull(feedRepository.downloadImage(url).getOrThrow()) { "기존 사진을 내려받지 못했습니다." }
             }
@@ -121,6 +129,16 @@ class CreateFeedViewModel
                 "기존 사진 ${downloadedImages.size}장 중 ${compressedImages.size}장만 압축했습니다."
             }
             return compressedImages
+        }
+
+        /**
+         * 수정 모드에서 기존 연결 컬렉션을 채웁니다.
+         * 사용할 수 없는 컬렉션은 서버가 ID를 주지 않아 비워 두므로, 이대로 저장하면 연결이 해제됩니다.
+         */
+        private fun updateExistingCollection(collection: FeedDetailEntity.CollectionEntity?) {
+            _linkedCollection.value = (collection as? FeedDetailEntity.CollectionEntity.Available)?.let {
+                LinkedCollectionModel(id = it.id, name = it.name)
+            }
         }
 
         /**
