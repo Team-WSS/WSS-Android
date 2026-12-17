@@ -12,6 +12,9 @@ import androidx.activity.addCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.ImageLoader
 import coil.decode.ImageDecoderDecoder
@@ -35,6 +38,7 @@ import com.into.websoso.core.resource.R.string.feed_create_done
 import com.into.websoso.core.resource.R.string.tv_create_feed_characters_count
 import com.into.websoso.core.resource.R.string.wset_create_feed_search_novel
 import com.into.websoso.databinding.ActivityCreateFeedBinding
+import com.into.websoso.feature.collection.CollectionLinkBottomSheet
 import com.into.websoso.ui.createFeed.CreateFeedViewModel.Companion.MAX_IMAGE_COUNT
 import com.into.websoso.ui.createFeed.component.CreateFeedCollectionSection
 import com.into.websoso.ui.createFeed.component.CreateFeedImageContainer
@@ -270,7 +274,17 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
     private fun setupCreateFeedCollectionSection() {
         binding.cvCreateFeedCollection.setContent {
             WebsosoTheme {
-                CreateFeedCollectionSection(onLoadClick = {})
+                var isCollectionSheetVisible by rememberSaveable { mutableStateOf(false) }
+
+                CreateFeedCollectionSection(onLoadClick = { isCollectionSheetVisible = true })
+
+                if (isCollectionSheetVisible) {
+                    CollectionLinkBottomSheet(
+                        selectedCollection = null,
+                        onConnect = { isCollectionSheetVisible = false },
+                        onDismiss = { isCollectionSheetVisible = false },
+                    )
+                }
             }
         }
     }
