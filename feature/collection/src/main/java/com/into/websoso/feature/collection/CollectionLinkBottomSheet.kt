@@ -60,11 +60,13 @@ import com.into.websoso.feature.collection.model.LinkableCollection
 /**
  * 피드에 연결할 컬렉션을 고르는 바텀시트입니다.
  * [selectedCollection]은 이미 연결한 컬렉션으로, 처음 선택 상태가 됩니다.
+ * 「해당 컬렉션 연결」을 누르면 고른 컬렉션을 [onConnect]로 넘깁니다. 닫는 것은 호출한 쪽이 합니다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionLinkBottomSheet(
     selectedCollection: LinkableCollection?,
+    onConnect: (LinkableCollection) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val viewModel: CollectionLinkViewModel = hiltViewModel()
@@ -86,6 +88,7 @@ fun CollectionLinkBottomSheet(
             selection = selection,
             onTabSelected = { selectedTab = it },
             onCollectionClick = { selection = selection.click(it) },
+            onConnectClick = { selection.selected?.let(onConnect) },
             onCloseClick = onDismiss,
         )
     }
@@ -98,6 +101,7 @@ private fun CollectionLinkContent(
     selection: CollectionLinkSelection,
     onTabSelected: (CollectionLinkTab) -> Unit,
     onCollectionClick: (CollectionLinkItem) -> Unit,
+    onConnectClick: () -> Unit,
     onCloseClick: () -> Unit,
 ) {
     Column(
@@ -129,8 +133,8 @@ private fun CollectionLinkContent(
             )
         }
         CollectionLinkConnectButton(
-            isEnabled = false,
-            onClick = {},
+            isEnabled = selection.selected != null,
+            onClick = onConnectClick,
         )
     }
 }
