@@ -6,6 +6,7 @@ import com.into.websoso.core.common.dispatchers.Dispatcher
 import com.into.websoso.core.common.dispatchers.WebsosoDispatchers
 import com.into.websoso.core.common.image.ImageCompressor
 import com.into.websoso.core.network.common.ImageDownloader
+import com.into.websoso.core.network.common.serverErrorCode
 import com.into.websoso.core.network.datasource.feed.FeedApi
 import com.into.websoso.core.network.datasource.feed.mapper.MultiPartMapper
 import com.into.websoso.core.network.datasource.feed.model.request.CommentRequestDto
@@ -17,6 +18,7 @@ import com.into.websoso.data.feed.model.FeedEntity
 import com.into.websoso.data.feed.model.FeedsEntity
 import com.into.websoso.data.feed.repository.model.CachedFeedLikeState
 import com.into.websoso.data.feed.repository.model.LikeSyncStatus
+import com.into.websoso.data.feed.repository.model.UnlinkableCollectionException
 import com.into.websoso.data.feed.store.PendingFeedLikeStore
 import com.into.websoso.data.library.LibraryChanges
 import kotlinx.coroutines.CancellationException
@@ -274,21 +276,23 @@ class UpdatedFeedRepository
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            LibraryChanges.write(affectsLibrary = novelId != null) {
-                feedApi.postFeed(
-                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                        target = FeedRequestDto(
-                            feedContent = feedContent,
-                            novelId = novelId,
-                            isSpoiler = isSpoiler,
-                            isPublic = isPublic,
-                            collectionId = collectionId,
+            throwUnlinkableCollection(collectionId) {
+                LibraryChanges.write(affectsLibrary = novelId != null) {
+                    feedApi.postFeed(
+                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                            target = FeedRequestDto(
+                                feedContent = feedContent,
+                                novelId = novelId,
+                                isSpoiler = isSpoiler,
+                                isPublic = isPublic,
+                                collectionId = collectionId,
+                            ),
+                            partName = PART_NAME_FEED,
+                            fileName = FILE_NAME_FEED_JSON,
                         ),
-                        partName = PART_NAME_FEED,
-                        fileName = FILE_NAME_FEED_JSON,
-                    ),
-                    images = images.map { multiPartMapper.formatToMultipart(it) },
-                )
+                        images = images.map { multiPartMapper.formatToMultipart(it) },
+                    )
+                }
             }
 
             _feedRefreshEvent.emit(Unit)
@@ -308,25 +312,47 @@ class UpdatedFeedRepository
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            LibraryChanges.write {
-                feedApi.putFeed(
-                    feedId = feedId,
-                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                        target = FeedRequestDto(
-                            feedContent = editedFeed,
-                            novelId = novelId,
-                            isSpoiler = isSpoiler,
-                            isPublic = isPublic,
-                            collectionId = collectionId,
+            throwUnlinkableCollection(collectionId) {
+                LibraryChanges.write {
+                    feedApi.putFeed(
+                        feedId = feedId,
+                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                            target = FeedRequestDto(
+                                feedContent = editedFeed,
+                                novelId = novelId,
+                                isSpoiler = isSpoiler,
+                                isPublic = isPublic,
+                                collectionId = collectionId,
+                            ),
+                            partName = PART_NAME_FEED,
+                            fileName = FILE_NAME_FEED_JSON,
                         ),
-                        partName = PART_NAME_FEED,
-                        fileName = FILE_NAME_FEED_JSON,
-                    ),
-                    images = images.map { multiPartMapper.formatToMultipart(it) },
-                )
+                        images = images.map { multiPartMapper.formatToMultipart(it) },
+                    )
+                }
             }
 
             updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
+        }
+
+        /**
+         * 컬렉션을 연결해 저장하다 서버가 연결 불가 코드로 거절하면 [UnlinkableCollectionException]으로 바꿔 던집니다.
+         * 컬렉션을 연결하지 않은 저장이나 다른 실패는 그대로 던집니다.
+         */
+        private suspend fun throwUnlinkableCollection(
+            collectionId: Long?,
+            block: suspend () -> Unit,
+        ) {
+            try {
+                block()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (collectionId != null && error.serverErrorCode() in UnlinkableCollectionException.ERROR_CODES) {
+                    throw UnlinkableCollectionException(error)
+                }
+                throw error
+            }
         }
 
         /**
