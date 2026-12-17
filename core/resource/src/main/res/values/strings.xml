@@ -531,6 +531,9 @@
 
     <!-- 피드 컬렉션 연결 -->
     <string name="collection_link_public">전체 컬렉션</string>
+    <string name="collection_link_title">컬렉션 불러오기</string>
+    <string name="collection_link_close">닫기</string>
+    <string name="collection_link_connect">해당 컬렉션 연결</string>
 
     <!-- 컬렉션 생성 뷰 -->
     <string name="collection_create_complete">완료</string>
