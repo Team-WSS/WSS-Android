@@ -136,4 +136,5 @@ fun UserFeedsEntity.UserFeedEntity.toFeedEntity(
         genreName = this.genre,
         userNovelRating = this.userNovelRating,
         feedWriterNovelRating = this.feedWriterNovelRating,
+        collection = null,
     )
