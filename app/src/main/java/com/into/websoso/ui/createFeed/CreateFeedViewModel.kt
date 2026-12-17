@@ -49,6 +49,9 @@ class CreateFeedViewModel
         private val _linkedCollection = MutableStateFlow<LinkedCollectionModel?>(null)
         val linkedCollection: StateFlow<LinkedCollectionModel?> get() = _linkedCollection
 
+        // 사용자가 컬렉션 연결을 바꿨으면, 늦게 도착한 기존 연결 정보로 덮어쓰지 않는다.
+        private var isCollectionChangedByUser = false
+
         private val _attachedImages = MutableStateFlow<List<Uri>>(emptyList())
         val attachedImages: StateFlow<List<Uri>> get() = _attachedImages
 
@@ -136,9 +139,18 @@ class CreateFeedViewModel
          * 사용할 수 없는 컬렉션은 서버가 ID를 주지 않아 비워 두므로, 이대로 저장하면 연결이 해제됩니다.
          */
         private fun updateExistingCollection(collection: FeedDetailEntity.CollectionEntity?) {
+            if (isCollectionChangedByUser) return
             _linkedCollection.value = (collection as? FeedDetailEntity.CollectionEntity.Available)?.let {
                 LinkedCollectionModel(id = it.id, name = it.name)
             }
+        }
+
+        /**
+         * 컬렉션 불러오기 바텀시트에서 고른 컬렉션을 연결합니다. 저장할 때 이 컬렉션 ID를 보냅니다.
+         */
+        fun updateLinkedCollection(collection: LinkedCollectionModel) {
+            isCollectionChangedByUser = true
+            _linkedCollection.value = collection
         }
 
         /**

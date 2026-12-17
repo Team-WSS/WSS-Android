@@ -39,11 +39,13 @@ import com.into.websoso.core.resource.R.string.tv_create_feed_characters_count
 import com.into.websoso.core.resource.R.string.wset_create_feed_search_novel
 import com.into.websoso.databinding.ActivityCreateFeedBinding
 import com.into.websoso.feature.collection.CollectionLinkBottomSheet
+import com.into.websoso.feature.collection.model.LinkableCollection
 import com.into.websoso.ui.createFeed.CreateFeedViewModel.Companion.MAX_IMAGE_COUNT
 import com.into.websoso.ui.createFeed.component.CreateFeedCollectionSection
 import com.into.websoso.ui.createFeed.component.CreateFeedImageContainer
 import com.into.websoso.ui.createFeed.component.CreateFeedImageLoadFailedDialog
 import com.into.websoso.ui.createFeed.model.ExistingImagesState
+import com.into.websoso.ui.createFeed.model.LinkedCollectionModel
 import com.into.websoso.ui.feedDetail.model.EditFeedModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -134,8 +136,9 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
             singleEventHandler.throttleFirst {
                 val isBlankContent = createFeedViewModel.content.value.isNullOrBlank()
                 val isSelectedNovel = createFeedViewModel.selectedNovelTitle.value.isNullOrBlank()
+                val hasLinkedCollection = createFeedViewModel.linkedCollection.value != null
 
-                if (!isBlankContent || !isSelectedNovel) {
+                if (!isBlankContent || !isSelectedNovel || hasLinkedCollection) {
                     CreatingFeedDialogFragment
                         .newInstance(event = ::finish)
                         .show(supportFragmentManager, CreatingFeedDialogFragment.TAG)
@@ -172,8 +175,9 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
             singleEventHandler.throttleFirst {
                 val isBlankContent = createFeedViewModel.content.value.isNullOrBlank()
                 val isSelectedNovel = createFeedViewModel.selectedNovelTitle.value.isNullOrBlank()
+                val hasLinkedCollection = createFeedViewModel.linkedCollection.value != null
 
-                if (!isBlankContent || !isSelectedNovel) {
+                if (!isBlankContent || !isSelectedNovel || hasLinkedCollection) {
                     CreatingFeedDialogFragment
                         .newInstance(event = ::finish)
                         .show(supportFragmentManager, CreatingFeedDialogFragment.TAG)
@@ -275,13 +279,19 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
         binding.cvCreateFeedCollection.setContent {
             WebsosoTheme {
                 var isCollectionSheetVisible by rememberSaveable { mutableStateOf(false) }
+                val linkedCollection by createFeedViewModel.linkedCollection.collectAsStateWithLifecycle()
 
                 CreateFeedCollectionSection(onLoadClick = { isCollectionSheetVisible = true })
 
                 if (isCollectionSheetVisible) {
                     CollectionLinkBottomSheet(
-                        selectedCollection = null,
-                        onConnect = { isCollectionSheetVisible = false },
+                        selectedCollection = linkedCollection?.let { LinkableCollection(id = it.id, name = it.name) },
+                        onConnect = { collection ->
+                            createFeedViewModel.updateLinkedCollection(
+                                LinkedCollectionModel(id = collection.id, name = collection.name),
+                            )
+                            isCollectionSheetVisible = false
+                        },
                         onDismiss = { isCollectionSheetVisible = false },
                     )
                 }
