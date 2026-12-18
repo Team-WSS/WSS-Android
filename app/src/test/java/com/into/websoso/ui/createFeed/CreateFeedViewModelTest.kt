@@ -104,6 +104,25 @@ class CreateFeedViewModelTest {
             assertTrue(sentFeedParts[1].contains(""""collectionId":null"""))
         }
 
+    @Test
+    fun `컬렉션과 상관없는 이유로 저장에 실패하면 연결은 두고 다시 시도를 안내한다`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            val unlinkableEvents = viewModel.unlinkableCollectionEvent.recordIn(this)
+            val saveFailedEvents = viewModel.saveFailedEvent.recordIn(this)
+            val collection = LinkedCollectionModel(id = 3L, name = "공개 컬렉션")
+            viewModel.content.value = "글"
+            viewModel.updateLinkedCollection(collection)
+            saveError = serverError(status = 500)
+
+            viewModel.createFeed()
+            runCurrent()
+
+            assertEquals(collection, viewModel.linkedCollection.value)
+            assertEquals(1, saveFailedEvents.size)
+            assertEquals(0, unlinkableEvents.size)
+        }
+
     private fun createViewModel(): CreateFeedViewModel {
         val repository = UpdatedFeedRepository(
             feedApi = fakeFeedApi(),
