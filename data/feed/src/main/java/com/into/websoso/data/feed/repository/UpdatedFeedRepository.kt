@@ -6,6 +6,7 @@ import com.into.websoso.core.common.dispatchers.Dispatcher
 import com.into.websoso.core.common.dispatchers.WebsosoDispatchers
 import com.into.websoso.core.common.image.ImageCompressor
 import com.into.websoso.core.network.common.ImageDownloader
+import com.into.websoso.core.network.common.serverErrorCode
 import com.into.websoso.core.network.datasource.feed.FeedApi
 import com.into.websoso.core.network.datasource.feed.mapper.MultiPartMapper
 import com.into.websoso.core.network.datasource.feed.model.request.CommentRequestDto
@@ -17,12 +18,14 @@ import com.into.websoso.data.feed.model.FeedEntity
 import com.into.websoso.data.feed.model.FeedsEntity
 import com.into.websoso.data.feed.repository.model.CachedFeedLikeState
 import com.into.websoso.data.feed.repository.model.LikeSyncStatus
+import com.into.websoso.data.feed.repository.model.UnlinkableCollectionException
 import com.into.websoso.data.feed.store.PendingFeedLikeStore
 import com.into.websoso.data.library.LibraryChanges
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -265,66 +268,107 @@ class UpdatedFeedRepository
         /**
          * 피드를 서버에 생성합니다.
          * 완료 후 전체 리스트를 새로고침하도록 이벤트를 발생시킵니다.
+         * 요청은 화면보다 오래 사는 저장소의 작업 공간에서 보내고 호출자는 결과만 기다립니다(수정과 같은 방식).
+         * 그래서 업로드 중에 작성 화면이 닫혀도 요청은 끝까지 가고, 성공하면 새로고침도 이어집니다.
+         * 화면이 열려 있으면 실패(연결 불가 포함)를 그대로 받습니다.
          */
         suspend fun saveFeed(
             feedContent: String,
             novelId: Long?,
+            collectionId: Long?,
             isSpoiler: Boolean,
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            LibraryChanges.write(affectsLibrary = novelId != null) {
-                feedApi.postFeed(
-                    feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                        target = FeedRequestDto(
-                            feedContent = feedContent,
-                            novelId = novelId,
-                            isSpoiler = isSpoiler,
-                            isPublic = isPublic,
-                        ),
-                        partName = PART_NAME_FEED,
-                        fileName = FILE_NAME_FEED_JSON,
-                    ),
-                    images = images.map { multiPartMapper.formatToMultipart(it) },
-                )
-            }
+            scope
+                .async {
+                    throwUnlinkableCollection(collectionId) {
+                        LibraryChanges.write(affectsLibrary = novelId != null) {
+                            feedApi.postFeed(
+                                feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                                    target = FeedRequestDto(
+                                        feedContent = feedContent,
+                                        novelId = novelId,
+                                        isSpoiler = isSpoiler,
+                                        isPublic = isPublic,
+                                        collectionId = collectionId,
+                                    ),
+                                    partName = PART_NAME_FEED,
+                                    fileName = FILE_NAME_FEED_JSON,
+                                ),
+                                images = images.map { multiPartMapper.formatToMultipart(it) },
+                            )
+                        }
+                    }
 
-            _feedRefreshEvent.emit(Unit)
+                    _feedRefreshEvent.emit(Unit)
+                }.await()
         }
 
         /**
          * 기존 피드를 수정합니다.
-         * 로컬 캐시의 데이터를 즉시 교체하여 화면에 반영한 뒤, 백그라운드에서 서버와 동기화합니다.
+         * 서버 저장이 성공한 뒤에 로컬 캐시를 갱신하고, 실패하면 예외를 호출자에게 그대로 던집니다.
+         * 수정은 전체 교체 방식이라 collectionId가 null이면 서버가 컬렉션 연결을 해제합니다.
+         * 로컬 캐시는 본문·스포일러·공개 여부만 고칠 수 있으므로, 성공하면 목록 새로고침도 요청해
+         * 연결한 작품·컬렉션까지 서버 값으로 맞춥니다(새 글 저장과 같은 방식).
+         * 요청은 화면보다 오래 사는 저장소의 작업 공간에서 보내고 호출자는 결과만 기다립니다.
+         * 그래서 업로드 중에 수정 화면이 닫혀도 요청은 끝까지 가고, 성공하면 캐시 갱신과 새로고침도 이어집니다.
+         * 화면이 열려 있으면 실패(연결 불가 포함)를 그대로 받습니다.
          */
-        fun saveEditedFeed(
+        suspend fun saveEditedFeed(
             feedId: Long,
             editedFeed: String,
             novelId: Long?,
+            collectionId: Long?,
             isSpoiler: Boolean,
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
+            scope
+                .async {
+                    throwUnlinkableCollection(collectionId) {
+                        LibraryChanges.write {
+                            feedApi.putFeed(
+                                feedId = feedId,
+                                feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                                    target = FeedRequestDto(
+                                        feedContent = editedFeed,
+                                        novelId = novelId,
+                                        isSpoiler = isSpoiler,
+                                        isPublic = isPublic,
+                                        collectionId = collectionId,
+                                    ),
+                                    partName = PART_NAME_FEED,
+                                    fileName = FILE_NAME_FEED_JSON,
+                                ),
+                                images = images.map { multiPartMapper.formatToMultipart(it) },
+                            )
+                        }
+                    }
 
-            LibraryChanges
-                .asyncWrite(scope) {
-                    feedApi.putFeed(
-                        feedId = feedId,
-                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                            target = FeedRequestDto(
-                                feedContent = editedFeed,
-                                novelId = novelId,
-                                isSpoiler = isSpoiler,
-                                isPublic = isPublic,
-                            ),
-                            partName = PART_NAME_FEED,
-                            fileName = FILE_NAME_FEED_JSON,
-                        ),
-                        images = images.map { multiPartMapper.formatToMultipart(it) },
-                    )
-                }.invokeOnCompletion { error ->
-                    if (error != null) Log.e("UpdatedFeedRepository", "Failed to sync edited feed", error)
+                    updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
+                    _feedRefreshEvent.emit(Unit)
+                }.await()
+        }
+
+        /**
+         * 컬렉션을 연결해 저장하다 서버가 연결 불가 코드로 거절하면 [UnlinkableCollectionException]으로 바꿔 던집니다.
+         * 컬렉션을 연결하지 않은 저장이나 다른 실패는 그대로 던집니다.
+         */
+        private suspend fun throwUnlinkableCollection(
+            collectionId: Long?,
+            block: suspend () -> Unit,
+        ) {
+            try {
+                block()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (collectionId != null && error.serverErrorCode() in UnlinkableCollectionException.ERROR_CODES) {
+                    throw UnlinkableCollectionException(error)
                 }
+                throw error
+            }
         }
 
         /**

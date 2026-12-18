@@ -116,7 +116,7 @@ internal fun HomeCollectionCard(
 }
 
 @Composable
-private fun CollectionCardContainer(
+internal fun CollectionCardContainer(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 17.dp,
     spacing: Dp = 16.dp,
@@ -133,7 +133,7 @@ private fun CollectionCardContainer(
 }
 
 @Composable
-private fun CollectionCardHeader(
+internal fun CollectionCardHeader(
     name: String,
     description: String?,
     novelCount: Int,
@@ -188,7 +188,7 @@ private fun CollectionCardHeader(
 
 /** 표지를 겹쳐 [coverCount]칸 보여주고, 작품이 모자라면 빈 표지로 채운다. */
 @Composable
-private fun CollectionCovers(
+internal fun CollectionCovers(
     novels: List<CollectionNovel>,
     coverCount: Int,
 ) {

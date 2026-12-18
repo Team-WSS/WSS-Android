@@ -12,6 +12,7 @@ import com.into.websoso.data.repository.NotificationRepository
 import com.into.websoso.data.repository.UserRepository
 import com.into.websoso.ui.feedDetail.model.FeedDetailModel
 import com.into.websoso.ui.feedDetail.model.FeedDetailUiState
+import com.into.websoso.ui.feedDetail.model.toFeedDetailCollectionModel
 import com.into.websoso.ui.mapper.toCommentModel
 import com.into.websoso.ui.mapper.toFeedDetailModel
 import com.into.websoso.ui.mapper.toFeedModel
@@ -40,6 +41,25 @@ class UpdatedFeedDetailViewModel
         val feedDetailUiState: LiveData<FeedDetailUiState> get() = _feedDetailUiState
         val likeSyncStates = feedRepository.likeSyncStates
         val isLikeRestoreFailed = feedRepository.isLikeRestoreFailed
+
+        init {
+            refetchFeedAfterSave()
+        }
+
+        /**
+         * 글 저장이 성공하면 상세를 다시 받습니다.
+         * 연결 컬렉션은 상세 조회로만 받는 값이라, 이 상세에서 연 수정 화면이 연결을 바꿔도 목록 캐시로는 고쳐지지 않습니다.
+         */
+        private fun refetchFeedAfterSave() {
+            viewModelScope.launch {
+                feedRepository.feedRefreshEvent.collect { refetchFeed() }
+            }
+        }
+
+        /** 상세를 서버에서 다시 받습니다. 연결 컬렉션처럼 상세 조회로만 받는 값을 새로 맞출 때 씁니다. */
+        fun refetchFeed() {
+            if (feedId != -1L) viewModelScope.launch { fetchSingleFeed(feedId) }
+        }
 
         fun retryLike() {
             if (feedId != -1L) feedRepository.retryPendingLikes(setOf(feedId))
@@ -134,6 +154,7 @@ class UpdatedFeedDetailViewModel
                                 feedWriterNovelRating = novelEntity.feedWriterNovelRating,
                             )
                         },
+                        collection = result.collection?.toFeedDetailCollectionModel(),
                     ),
                 )
             }.onFailure {

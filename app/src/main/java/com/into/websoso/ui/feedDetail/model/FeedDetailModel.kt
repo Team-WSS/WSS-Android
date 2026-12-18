@@ -9,6 +9,7 @@ data class FeedDetailModel(
     val comments: List<CommentModel> = emptyList(),
     val user: UserModel? = null,
     val novel: FeedDetailEntity.NovelEntity? = null,
+    val collection: FeedDetailCollectionModel? = null,
 ) {
     @get:DrawableRes
     val novelImage: Int

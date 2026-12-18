@@ -51,4 +51,7 @@ data class FeedDetailResponseDto(
     val feedWriterNovelRating: Float?,
     @SerialName("novelDescription")
     val novelDescription: String?,
+    // 운영 서버에 아직 없는 필드라 빠져도 파싱되도록 기본값을 둔다.
+    @SerialName("collection")
+    val collection: FeedDetailCollectionResponseDto? = null,
 )

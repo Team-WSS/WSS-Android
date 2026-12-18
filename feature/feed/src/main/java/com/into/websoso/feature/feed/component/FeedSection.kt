@@ -49,8 +49,11 @@ import com.into.websoso.core.designsystem.component.NetworkImage
 import com.into.websoso.core.designsystem.component.S3Image
 import com.into.websoso.core.designsystem.theme.Black
 import com.into.websoso.core.designsystem.theme.Gray200
+import com.into.websoso.core.designsystem.theme.Gray300
 import com.into.websoso.core.designsystem.theme.Gray50
 import com.into.websoso.core.designsystem.theme.GrayToast
+import com.into.websoso.core.designsystem.theme.Primary100
+import com.into.websoso.core.designsystem.theme.Primary20
 import com.into.websoso.core.designsystem.theme.Secondary100
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.designsystem.theme.White
@@ -72,6 +75,7 @@ internal fun FeedSection(
     feeds: ImmutableList<FeedUiModel>,
     onProfileClick: (userId: Long, feedTab: FeedTab) -> Unit,
     onNovelClick: (novelId: Long) -> Unit,
+    onCollectionClick: (collectionId: Long) -> Unit,
     onLikeClick: (feedId: Long) -> Unit,
     onContentClick: (feedId: Long, isLiked: Boolean) -> Unit,
     onFirstItemClick: (feedId: Long, isMyFeed: Boolean) -> Unit,
@@ -133,6 +137,7 @@ internal fun FeedSection(
                             currentTab = currentTab,
                             onProfileClick = onProfileClick,
                             onNovelClick = onNovelClick,
+                            onCollectionClick = onCollectionClick,
                             onLikeClick = onLikeClick,
                             onContentClick = onContentClick,
                             onFirstItemClick = onFirstItemClick,
@@ -167,6 +172,7 @@ private fun FeedItem(
     currentTab: FeedTab,
     onProfileClick: (userId: Long, feedTab: FeedTab) -> Unit,
     onNovelClick: (novelId: Long) -> Unit,
+    onCollectionClick: (collectionId: Long) -> Unit,
     onLikeClick: (feedId: Long) -> Unit,
     onContentClick: (feedId: Long, isLiked: Boolean) -> Unit,
     onFirstItemClick: (feedId: Long, isMyFeed: Boolean) -> Unit,
@@ -317,6 +323,14 @@ private fun FeedItem(
             FeedNovelInfo(
                 novel = feed.novel,
                 onNovelClick = onNovelClick,
+            )
+        }
+
+        if (feed.collection != null) {
+            if (feed.novel != null) Spacer(modifier = Modifier.height(height = 10.dp))
+            FeedCollectionInfo(
+                collection = feed.collection,
+                onCollectionClick = onCollectionClick,
             )
         }
 
@@ -486,6 +500,67 @@ private fun FeedNovelInfo(
     }
 }
 
+/**
+ * 작품 박스 아래에 놓이는 연결 컬렉션 박스. 「컬렉션」은 보라 글씨, 이름은 한 줄로 줄인다.
+ * 높이·모서리·색은 Figma 피드 카드 값(높이 48, 모서리 14, primary.20)을 따른다.
+ */
+@Composable
+private fun FeedCollectionInfo(
+    collection: FeedUiModel.CollectionUiModel,
+    onCollectionClick: (collectionId: Long) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height = 48.dp)
+            .background(
+                color = Primary20,
+                shape = RoundedCornerShape(size = 14.dp),
+            ).debouncedClickable {
+                onCollectionClick(collection.id)
+            }.padding(horizontal = 16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.feed_collection_label),
+            style = WebsosoTheme.typography.title3,
+            color = Primary100,
+        )
+
+        Text(
+            text = collection.name,
+            style = WebsosoTheme.typography.title3,
+            color = Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(weight = 1f)
+                .padding(start = 6.dp),
+        )
+
+        Text(
+            text = collection.novelCount.toString(),
+            style = WebsosoTheme.typography.label1,
+            color = Primary100,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+
+        Text(
+            text = stringResource(R.string.feed_collection_novel_unit),
+            style = WebsosoTheme.typography.label1,
+            color = Gray300,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 4.dp, end = 6.dp),
+        )
+
+        Icon(
+            imageVector = ImageVector.vectorResource(id = ic_navigate_right),
+            contentDescription = null,
+        )
+    }
+}
+
 @Preview
 @Composable
 private fun FeedSectionPreview() {
@@ -500,6 +575,7 @@ private fun FeedSectionPreview() {
                 currentTab = FeedTab.SOSO_FEED,
                 onProfileClick = { _, _ -> },
                 onNovelClick = { },
+                onCollectionClick = { },
                 onLikeClick = { },
                 onContentClick = { _, _ -> },
                 onFirstItemClick = { _, _ -> },
