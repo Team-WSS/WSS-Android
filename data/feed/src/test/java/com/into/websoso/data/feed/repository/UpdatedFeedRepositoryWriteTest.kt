@@ -244,6 +244,36 @@ class UpdatedFeedRepositoryWriteTest {
             assertEquals(1, refreshes.size)
         }
 
+    @Test
+    fun `새 글 저장 결과를 기다리던 화면이 닫혀도 서버 저장은 끝까지 가고 목록 새로고침을 요청한다`() =
+        runTest {
+            val repository = createRepository(api, FakePendingFeedLikeStore())
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.feedRefreshEvent.collect { refreshes += it }
+            }
+
+            val screen = launch {
+                repository.saveFeed(
+                    "새 글",
+                    novelId = null,
+                    collectionId = 5L,
+                    isSpoiler = false,
+                    isPublic = true,
+                    images = emptyList(),
+                )
+            }
+            runCurrent()
+            assertEquals(1, api.postCalls)
+
+            screen.cancel()
+            api.response.complete(Unit)
+            runCurrent()
+
+            assertTrue(screen.isCancelled)
+            assertEquals(1, refreshes.size)
+        }
+
     private class WriteFeedApi(
         val feeds: FakeFeedApi = FakeFeedApi(),
     ) : FeedApi by feeds {

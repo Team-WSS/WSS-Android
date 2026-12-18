@@ -268,6 +268,9 @@ class UpdatedFeedRepository
         /**
          * 피드를 서버에 생성합니다.
          * 완료 후 전체 리스트를 새로고침하도록 이벤트를 발생시킵니다.
+         * 요청은 화면보다 오래 사는 저장소의 작업 공간에서 보내고 호출자는 결과만 기다립니다(수정과 같은 방식).
+         * 그래서 업로드 중에 작성 화면이 닫혀도 요청은 끝까지 가고, 성공하면 새로고침도 이어집니다.
+         * 화면이 열려 있으면 실패(연결 불가 포함)를 그대로 받습니다.
          */
         suspend fun saveFeed(
             feedContent: String,
@@ -277,26 +280,29 @@ class UpdatedFeedRepository
             isPublic: Boolean,
             images: List<Uri>,
         ) {
-            throwUnlinkableCollection(collectionId) {
-                LibraryChanges.write(affectsLibrary = novelId != null) {
-                    feedApi.postFeed(
-                        feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
-                            target = FeedRequestDto(
-                                feedContent = feedContent,
-                                novelId = novelId,
-                                isSpoiler = isSpoiler,
-                                isPublic = isPublic,
-                                collectionId = collectionId,
-                            ),
-                            partName = PART_NAME_FEED,
-                            fileName = FILE_NAME_FEED_JSON,
-                        ),
-                        images = images.map { multiPartMapper.formatToMultipart(it) },
-                    )
-                }
-            }
+            scope
+                .async {
+                    throwUnlinkableCollection(collectionId) {
+                        LibraryChanges.write(affectsLibrary = novelId != null) {
+                            feedApi.postFeed(
+                                feedRequestDto = multiPartMapper.formatToMultipart<FeedRequestDto>(
+                                    target = FeedRequestDto(
+                                        feedContent = feedContent,
+                                        novelId = novelId,
+                                        isSpoiler = isSpoiler,
+                                        isPublic = isPublic,
+                                        collectionId = collectionId,
+                                    ),
+                                    partName = PART_NAME_FEED,
+                                    fileName = FILE_NAME_FEED_JSON,
+                                ),
+                                images = images.map { multiPartMapper.formatToMultipart(it) },
+                            )
+                        }
+                    }
 
-            _feedRefreshEvent.emit(Unit)
+                    _feedRefreshEvent.emit(Unit)
+                }.await()
         }
 
         /**

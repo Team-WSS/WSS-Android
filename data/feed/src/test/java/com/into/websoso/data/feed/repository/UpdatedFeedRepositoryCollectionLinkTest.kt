@@ -69,7 +69,9 @@ class UpdatedFeedRepositoryCollectionLinkTest {
 
                 val error = result.exceptionOrNull()
                 assertTrue("$code → $error", error is UnlinkableCollectionException)
-                assertSame(serverError, error?.cause)
+                // 저장은 저장소의 작업 공간에서 돌고 결과는 await로 받는다. 테스트(코루틴 디버그 모드)에서는 이때
+                // 스택 추적을 붙이려고 예외를 한 겹 복사해 감싸므로, 감쌌는지와 상관없이 원래 서버 에러가 원인으로 남는지 본다.
+                assertTrue("$code → $error", generateSequence(error) { it.cause }.any { it === serverError })
             }
         }
 
