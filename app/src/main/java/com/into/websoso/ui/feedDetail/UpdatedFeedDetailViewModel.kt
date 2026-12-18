@@ -52,10 +52,13 @@ class UpdatedFeedDetailViewModel
          */
         private fun refetchFeedAfterSave() {
             viewModelScope.launch {
-                feedRepository.feedRefreshEvent.collect {
-                    if (feedId != -1L) launch { fetchSingleFeed(feedId) }
-                }
+                feedRepository.feedRefreshEvent.collect { refetchFeed() }
             }
+        }
+
+        /** 상세를 서버에서 다시 받습니다. 연결 컬렉션처럼 상세 조회로만 받는 값을 새로 맞출 때 씁니다. */
+        fun refetchFeed() {
+            if (feedId != -1L) viewModelScope.launch { fetchSingleFeed(feedId) }
         }
 
         fun retryLike() {

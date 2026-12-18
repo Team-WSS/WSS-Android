@@ -91,6 +91,11 @@ class FeedDetailActivity : BaseActivity<ActivityFeedDetailBinding>(activity_feed
         )
     }
     private lateinit var activityResultCallback: ActivityResultLauncher<Intent>
+
+    // 연결 컬렉션 화면에서는 컬렉션을 지우거나 고칠 수 있어, 돌아오면 상세를 다시 받습니다.
+    private val collectionLauncher = registerForActivityResult(StartActivityForResult()) {
+        feedDetailViewModel.refetchFeed()
+    }
     private val popupBinding: MenuFeedPopupBinding by lazy {
         MenuFeedPopupBinding.inflate(LayoutInflater.from(this))
     }
@@ -113,7 +118,7 @@ class FeedDetailActivity : BaseActivity<ActivityFeedDetailBinding>(activity_feed
             }
 
             override fun onCollectionClick(collectionId: Long) {
-                startActivity(CollectionActivity.getIntent(this@FeedDetailActivity, collectionId = collectionId))
+                collectionLauncher.launch(CollectionActivity.getIntent(this@FeedDetailActivity, collectionId = collectionId))
             }
 
             override fun onProfileClick(
