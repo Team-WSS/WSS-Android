@@ -144,6 +144,21 @@ class CreateFeedViewModelTest {
             assertNull(linkedCollectionAfterLateDetail { it.clearLinkedCollection() })
         }
 
+    @Test
+    fun `볼 수 없는 컬렉션이 연결된 글을 수정하면 연결을 비워 두고 저장할 때 연결을 해제한다`() =
+        runTest(dispatcher) {
+            feedDetail = CompletableDeferred(feedDetailResponse(collection = FeedDetailCollectionResponseDto(isAvailable = false)))
+            val viewModel = createViewModel(EDITING_FEED)
+            viewModel.awaitExistingImages()
+
+            assertNull(viewModel.linkedCollection.value)
+
+            viewModel.editFeed(EDITING_FEED.feedId)
+            runCurrent()
+
+            assertTrue(sentFeedParts.single().contains(""""collectionId":null"""))
+        }
+
     /**
      * 수정 화면을 열고 기존 글 조회 응답이 오기 전에 [changeByUser]를 한 뒤,
      * 「기존 컬렉션」이 연결된 응답이 도착했을 때 화면에 남은 연결을 돌려줍니다.
@@ -190,6 +205,12 @@ class CreateFeedViewModelTest {
                 when (method.name) {
                     "postFeed" -> {
                         sentFeedParts += (args[0] as MultipartBody.Part).readBody()
+                        saveError?.let { throw it }
+                        Unit
+                    }
+
+                    "putFeed" -> {
+                        sentFeedParts += (args[1] as MultipartBody.Part).readBody()
                         saveError?.let { throw it }
                         Unit
                     }
