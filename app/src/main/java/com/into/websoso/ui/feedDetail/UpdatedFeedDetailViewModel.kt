@@ -42,6 +42,22 @@ class UpdatedFeedDetailViewModel
         val likeSyncStates = feedRepository.likeSyncStates
         val isLikeRestoreFailed = feedRepository.isLikeRestoreFailed
 
+        init {
+            refetchFeedAfterSave()
+        }
+
+        /**
+         * 글 저장이 성공하면 상세를 다시 받습니다.
+         * 연결 컬렉션은 상세 조회로만 받는 값이라, 이 상세에서 연 수정 화면이 연결을 바꿔도 목록 캐시로는 고쳐지지 않습니다.
+         */
+        private fun refetchFeedAfterSave() {
+            viewModelScope.launch {
+                feedRepository.feedRefreshEvent.collect {
+                    if (feedId != -1L) launch { fetchSingleFeed(feedId) }
+                }
+            }
+        }
+
         fun retryLike() {
             if (feedId != -1L) feedRepository.retryPendingLikes(setOf(feedId))
         }
