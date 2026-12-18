@@ -136,6 +136,8 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
     private fun onCreateFeedClick() {
         onBackPressedDispatcher.addCallback(this) {
             singleEventHandler.throttleFirst {
+                // 완료를 누른 뒤 업로드 중에는 저장 요청이 이미 나갔으므로, 그만하기 창 없이 뒤로 가기를 막는다.
+                if (createFeedViewModel.isUploading.value == true) return@throttleFirst
                 val isBlankContent = createFeedViewModel.content.value.isNullOrBlank()
                 val isSelectedNovel = createFeedViewModel.selectedNovelTitle.value.isNullOrBlank()
                 val hasLinkedCollection = createFeedViewModel.linkedCollection.value != null
@@ -175,6 +177,8 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
 
         binding.ivCreateFeedBackButton.setOnClickListener {
             singleEventHandler.throttleFirst {
+                // 완료를 누른 뒤 업로드 중에는 저장 요청이 이미 나갔으므로, 그만하기 창 없이 뒤로 가기를 막는다.
+                if (createFeedViewModel.isUploading.value == true) return@throttleFirst
                 val isBlankContent = createFeedViewModel.content.value.isNullOrBlank()
                 val isSelectedNovel = createFeedViewModel.selectedNovelTitle.value.isNullOrBlank()
                 val hasLinkedCollection = createFeedViewModel.linkedCollection.value != null
