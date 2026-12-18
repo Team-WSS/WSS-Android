@@ -1,6 +1,5 @@
 package com.into.websoso.feature.collection
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -63,6 +61,8 @@ import com.into.websoso.feature.collection.model.LinkableCollection
  * 피드에 연결할 컬렉션을 고르는 바텀시트입니다.
  * [selectedCollection]은 이미 연결한 컬렉션으로, 처음 선택 상태가 됩니다.
  * 「해당 컬렉션 연결」을 누르면 고른 컬렉션을 [onConnect]로 넘깁니다. 닫는 것은 호출한 쪽이 합니다.
+ * 나만 보는 컬렉션은 고를 수 없고, 누르면 [onPrivateCollectionClick]으로 알립니다.
+ * 앱 공용 토스트가 app 모듈에 있어 이 모듈에서는 띄울 수 없으므로, 안내는 호출한 쪽이 띄웁니다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,9 +70,9 @@ fun CollectionLinkBottomSheet(
     selectedCollection: LinkableCollection?,
     onConnect: (LinkableCollection) -> Unit,
     onDismiss: () -> Unit,
+    onPrivateCollectionClick: () -> Unit,
 ) {
     val viewModel: CollectionLinkViewModel = hiltViewModel()
-    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by rememberSaveable { mutableStateOf(CollectionLinkTab.MY_COLLECTION) }
     var selection by remember { mutableStateOf(CollectionLinkSelection(selectedCollection)) }
@@ -92,7 +92,7 @@ fun CollectionLinkBottomSheet(
             onTabSelected = { selectedTab = it },
             onCollectionClick = { collection ->
                 if (!selection.isSelectable(collection)) {
-                    Toast.makeText(context, R.string.collection_link_private_unavailable, Toast.LENGTH_SHORT).show()
+                    onPrivateCollectionClick()
                 }
                 selection = selection.click(collection)
             },

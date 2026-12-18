@@ -35,6 +35,7 @@ import com.into.websoso.core.resource.R.drawable.ic_blocked_user_snack_bar
 import com.into.websoso.core.resource.R.drawable.ic_load_load
 import com.into.websoso.core.resource.R.drawable.ic_novel_detail_check
 import com.into.websoso.core.resource.R.drawable.ic_novel_rating_alert
+import com.into.websoso.core.resource.R.string.collection_link_private_unavailable
 import com.into.websoso.core.resource.R.string.create_feed_image_limit
 import com.into.websoso.core.resource.R.string.create_feed_unlinkable_collection
 import com.into.websoso.core.resource.R.string.feed_create_done
@@ -319,6 +320,13 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                             isCollectionSheetVisible = false
                         },
                         onDismiss = { isCollectionSheetVisible = false },
+                        onPrivateCollectionClick = {
+                            showWebsosoToast(
+                                context = this@CreateFeedActivity,
+                                message = getString(collection_link_private_unavailable),
+                                icon = ic_blocked_user_snack_bar,
+                            )
+                        },
                     )
                 }
             }
