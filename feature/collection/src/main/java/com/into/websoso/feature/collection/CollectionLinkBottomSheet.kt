@@ -41,10 +41,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.into.websoso.core.common.extensions.debouncedClickable
-import com.into.websoso.core.designsystem.theme.Black
-import com.into.websoso.core.designsystem.theme.Gray200
 import com.into.websoso.core.designsystem.theme.Gray300
-import com.into.websoso.core.designsystem.theme.Gray70
 import com.into.websoso.core.designsystem.theme.Primary100
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.designsystem.theme.White
@@ -150,7 +147,7 @@ private fun CollectionLinkContent(
 @Composable
 private fun CollectionLinkHeader(onCloseClick: () -> Unit) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Bottom,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp),
@@ -158,8 +155,10 @@ private fun CollectionLinkHeader(onCloseClick: () -> Unit) {
         Text(
             text = stringResource(R.string.collection_link_title),
             style = WebsosoTheme.typography.title1,
-            color = Black,
-            modifier = Modifier.weight(1f),
+            color = Gray300,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 5.dp, bottom = 15.dp),
         )
         Box(
             modifier = Modifier
@@ -183,8 +182,8 @@ private fun CollectionLinkList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 15.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         items(count = collections.itemCount, key = collections.itemKey { it.id }) { index ->
@@ -229,6 +228,7 @@ private fun CollectionLinkListState(
     }
 }
 
+/** 디자인에 비활성 모양이 없어 늘 같은 모양으로 그리고, 고른 컬렉션이 없으면 눌러도 반응하지 않는다. */
 @Composable
 private fun CollectionLinkConnectButton(
     isEnabled: Boolean,
@@ -238,16 +238,16 @@ private fun CollectionLinkConnectButton(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp)
+            .padding(horizontal = 12.5.dp, vertical = 10.dp)
             .height(53.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (isEnabled) Primary100 else Gray70)
+            .background(Primary100)
             .debouncedClickable(enabled = isEnabled, role = Role.Button, onClick = onClick),
     ) {
         Text(
             text = stringResource(R.string.collection_link_connect),
             style = WebsosoTheme.typography.title2,
-            color = if (isEnabled) White else Gray200,
+            color = White,
         )
     }
 }

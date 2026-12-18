@@ -49,11 +49,12 @@ internal fun CollectionLinkCard(
                     description = collection.description,
                     novelCount = collection.novelCount,
                     showArrow = false,
+                    descriptionStyle = WebsosoTheme.typography.label1,
                 )
             }
             Image(
                 imageVector = ImageVector.vectorResource(
-                    if (isSelected) R.drawable.ic_novel_detail_check else R.drawable.ic_novel_unselected,
+                    if (isSelected) R.drawable.ic_terms_agreement_selected else R.drawable.ic_novel_unselected,
                 ),
                 contentDescription = null,
                 modifier = Modifier
@@ -63,9 +64,9 @@ internal fun CollectionLinkCard(
         }
         CollectionCovers(collection.novels, LINK_COVER_COUNT)
         if (!collection.isPublic) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_lock), null, tint = Gray200, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.collection_create_private), color = Gray200, style = WebsosoTheme.typography.label2)
+                Text(stringResource(R.string.collection_create_private), color = Gray200, style = WebsosoTheme.typography.label1)
             }
         }
     }
