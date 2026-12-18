@@ -36,6 +36,13 @@ class FeedViewModel
 
         fun acknowledgeUnrestoredLikes() = feedRepository.acknowledgeUnrestoredLikes()
 
+        /**
+         * 다른 목록을 보는 동안 글이 저장돼 서버 값과 달라졌을 수 있는 목록입니다.
+         * 저장이 성공하면 보고 있지 않은 목록을 여기에 넣고, 그 목록으로 넘어갈 때 한 번만 새로고침합니다.
+         * 평소 탭 전환은 지금처럼 이미 받은 목록을 그대로 씁니다.
+         */
+        private val staleSources = mutableSetOf<FeedSource>()
+
         init {
             collectFeedRefreshEvent()
             collectFeedFlows()
@@ -45,6 +52,7 @@ class FeedViewModel
         private fun collectFeedRefreshEvent() {
             viewModelScope.launch {
                 feedRepository.feedRefreshEvent.collect {
+                    staleSources += FeedSource.entries - uiState.value.currentSource
                     refresh()
                 }
             }
@@ -103,6 +111,7 @@ class FeedViewModel
             val category = state.sosoCategory
 
             if ((state.loading && feedId == null) || (!current.isLoadable && lastFeedId != 0L)) return
+            if (lastFeedId == 0L) staleSources -= state.currentSource
 
             _uiState.update { it.copy(loading = true) }
 
@@ -221,20 +230,21 @@ class FeedViewModel
 
         fun updateTab(tab: FeedTab) {
             _uiState.update { it.copy(selectedTab = tab) }
-            if (uiState.value.currentData.feeds
-                    .isEmpty()
-            ) {
-                fetchNextPage(feedId = 0L)
-            }
+            fetchCurrentSourceIfNeeded()
         }
 
         fun updateSosoCategory(category: SosoFeedType) {
             if (uiState.value.sosoCategory == category) return
             _uiState.update { it.copy(sosoCategory = category) }
-            if (uiState.value.currentData.feeds
-                    .isEmpty()
-            ) {
-                fetchNextPage(feedId = 0L)
+            fetchCurrentSourceIfNeeded()
+        }
+
+        /** 넘어간 목록이 비어 있으면 처음부터 받고, 다른 목록에서 글을 저장한 뒤라면 한 번 새로고침합니다. */
+        private fun fetchCurrentSourceIfNeeded() {
+            val state = uiState.value
+            when {
+                state.currentData.feeds.isEmpty() -> fetchNextPage(feedId = 0L)
+                state.currentSource in staleSources -> refresh()
             }
         }
 
