@@ -16,8 +16,11 @@ class WebsosoCustomToast(
     init {
         val inflater = LayoutInflater.from(context)
         binding = CustomSnackBarBinding.inflate(inflater)
+        // 토스트는 부모 없이 창에 붙어 글자 폭만큼 줄어들므로, 화면 폭을 최소 폭으로 줘서 좌우 여백만 남긴다.
+        binding.root.minimumWidth = context.resources.displayMetrics.widthPixels
 
-        toast.setGravity(Gravity.BOTTOM or Gravity.CENTER, 0, 16.toIntPxFromDp())
+        // 아래 여백은 그림자 자리라서, 그만큼 빼야 카드 아래 끝이 화면 맨 아래에서 16dp에 온다.
+        toast.setGravity(Gravity.BOTTOM or Gravity.CENTER, 0, 16.toIntPxFromDp() - binding.root.paddingBottom)
         toast.duration = Toast.LENGTH_SHORT
         toast.view = binding.root
     }
