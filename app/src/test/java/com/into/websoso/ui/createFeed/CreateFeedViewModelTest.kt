@@ -23,7 +23,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -130,6 +130,30 @@ class CreateFeedViewModelTest {
             assertEquals(collection, viewModel.linkedCollection.value)
             assertEquals(1, saveFailedEvents.size)
             assertEquals(0, unlinkableEvents.size)
+        }
+
+    @Test
+    fun `화면이 안내를 받지 못하는 동안 저장에 실패해도 다시 받기 시작하면 안내한다`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.content.value = "글"
+            viewModel.updateLinkedCollection(LinkedCollectionModel(id = 3L, name = "비공개로 바뀐 컬렉션"))
+
+            // 앱이 백그라운드라 화면이 안내를 받지 않는 동안 연결 불가와 다른 이유로 한 번씩 실패한다.
+            saveError = serverError(status = 400, code = "FEED-006")
+            viewModel.createFeed()
+            runCurrent()
+            saveError = serverError(status = 500)
+            viewModel.createFeed()
+            runCurrent()
+
+            // 화면으로 돌아와 다시 받기 시작하면 두 안내가 한 번씩 온다.
+            val unlinkableEvents = viewModel.unlinkableCollectionEvent.recordIn(this)
+            val saveFailedEvents = viewModel.saveFailedEvent.recordIn(this)
+            runCurrent()
+
+            assertEquals(1, unlinkableEvents.size)
+            assertEquals(1, saveFailedEvents.size)
         }
 
     @Test
@@ -247,7 +271,7 @@ class CreateFeedViewModelTest {
     }
 
     /** 화면이 받는 일회성 이벤트를 테스트가 끝날 때까지 모읍니다. */
-    private fun SharedFlow<Unit>.recordIn(scope: TestScope): List<Unit> {
+    private fun Flow<Unit>.recordIn(scope: TestScope): List<Unit> {
         val events = mutableListOf<Unit>()
         scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
             collect { events += it }

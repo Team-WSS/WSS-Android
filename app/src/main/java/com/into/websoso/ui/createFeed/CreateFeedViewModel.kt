@@ -19,11 +19,14 @@ import com.into.websoso.ui.feedDetail.model.EditFeedModel
 import com.into.websoso.ui.mapper.toUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -62,11 +65,12 @@ class CreateFeedViewModel
         private val _updateFeedSuccessEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
         val updateFeedSuccessEvent: SharedFlow<Unit> get() = _updateFeedSuccessEvent.asSharedFlow()
 
-        private val _unlinkableCollectionEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
-        val unlinkableCollectionEvent: SharedFlow<Unit> get() = _unlinkableCollectionEvent.asSharedFlow()
+        // 저장 실패 안내는 화면이 받을 때까지 담아 둡니다. 앱이 백그라운드인 동안 실패해도 돌아오면 안내합니다.
+        private val _unlinkableCollectionEvent = Channel<Unit>(Channel.BUFFERED)
+        val unlinkableCollectionEvent: Flow<Unit> = _unlinkableCollectionEvent.receiveAsFlow()
 
-        private val _saveFailedEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
-        val saveFailedEvent: SharedFlow<Unit> get() = _saveFailedEvent.asSharedFlow()
+        private val _saveFailedEvent = Channel<Unit>(Channel.BUFFERED)
+        val saveFailedEvent: Flow<Unit> = _saveFailedEvent.receiveAsFlow()
 
         private val _isUploading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isUploading: LiveData<Boolean> get() = _isUploading
@@ -269,11 +273,11 @@ class CreateFeedViewModel
         private suspend fun handleSaveFailure(throwable: Throwable) {
             if (throwable is CancellationException) return
             if (throwable !is UnlinkableCollectionException) {
-                _saveFailedEvent.emit(Unit)
+                _saveFailedEvent.send(Unit)
                 return
             }
             clearLinkedCollection()
-            _unlinkableCollectionEvent.emit(Unit)
+            _unlinkableCollectionEvent.send(Unit)
         }
 
         /**
