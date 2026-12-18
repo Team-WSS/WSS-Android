@@ -3,13 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <FrameLayout
+    <!-- 토스트 창은 글자 폭으로 재므로, 최소 폭으로 넓힌 뒤 카드도 그 폭으로 다시 재는 LinearLayout을 쓴다.
+         FrameLayout은 match_parent 자식이 하나면 다시 재지 않아 카드가 글자 폭에 머문다.
+         아래 여백 16dp는 그림자 자리이고, 토스트 기본 위치(16dp)보다 크면 안 된다. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
+        android:orientation="vertical"
         android:paddingHorizontal="10dp"
         android:paddingTop="4dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="16dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -48,5 +52,5 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="메모를 저장했어요" />
         </androidx.constraintlayout.widget.ConstraintLayout>
-    </FrameLayout>
+    </LinearLayout>
 </layout>
