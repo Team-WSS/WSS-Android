@@ -65,6 +65,9 @@ class CreateFeedViewModel
         private val _unlinkableCollectionEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
         val unlinkableCollectionEvent: SharedFlow<Unit> get() = _unlinkableCollectionEvent.asSharedFlow()
 
+        private val _saveFailedEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
+        val saveFailedEvent: SharedFlow<Unit> get() = _saveFailedEvent.asSharedFlow()
+
         private val _isUploading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isUploading: LiveData<Boolean> get() = _isUploading
 
@@ -257,11 +260,18 @@ class CreateFeedViewModel
         }
 
         /**
-         * 연결한 컬렉션을 서버가 쓸 수 없다고 거절하면(비공개·차단·없음) 연결을 풀고 안내합니다.
+         * 저장 실패를 화면에 알립니다.
+         * 연결한 컬렉션을 서버가 쓸 수 없다고 거절하면(비공개·차단·없음) 연결을 풀고 연결 불가를 안내합니다.
          * 피드는 저장되지 않았으므로 사용자가 다시 저장하면 컬렉션 없이 저장됩니다.
+         * 그 밖의 이유(네트워크·서버 오류 등)로 실패하면 다시 시도하라고 안내합니다.
+         * 화면이 닫혀 기다리기가 취소된 경우에는 알리지 않습니다.
          */
         private suspend fun handleSaveFailure(throwable: Throwable) {
-            if (throwable !is UnlinkableCollectionException) return
+            if (throwable is CancellationException) return
+            if (throwable !is UnlinkableCollectionException) {
+                _saveFailedEvent.emit(Unit)
+                return
+            }
             clearLinkedCollection()
             _unlinkableCollectionEvent.emit(Unit)
         }

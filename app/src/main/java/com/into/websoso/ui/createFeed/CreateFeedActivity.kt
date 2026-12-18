@@ -34,9 +34,11 @@ import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.resource.R.drawable.ic_blocked_user_snack_bar
 import com.into.websoso.core.resource.R.drawable.ic_load_load
 import com.into.websoso.core.resource.R.drawable.ic_novel_detail_check
+import com.into.websoso.core.resource.R.drawable.ic_novel_rating_alert
 import com.into.websoso.core.resource.R.string.create_feed_image_limit
 import com.into.websoso.core.resource.R.string.create_feed_unlinkable_collection
 import com.into.websoso.core.resource.R.string.feed_create_done
+import com.into.websoso.core.resource.R.string.novel_rating_save_error
 import com.into.websoso.core.resource.R.string.tv_create_feed_characters_count
 import com.into.websoso.core.resource.R.string.wset_create_feed_search_novel
 import com.into.websoso.databinding.ActivityCreateFeedBinding
@@ -256,6 +258,13 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                 context = this,
                 message = getString(create_feed_unlinkable_collection),
                 icon = ic_blocked_user_snack_bar,
+            )
+        }
+        createFeedViewModel.saveFailedEvent.collectWithLifecycle(this) {
+            showWebsosoSnackBar(
+                view = binding.root,
+                message = getString(novel_rating_save_error),
+                icon = ic_novel_rating_alert,
             )
         }
         createFeedViewModel.updateFeedSuccessEvent.collectWithLifecycle(this) {
