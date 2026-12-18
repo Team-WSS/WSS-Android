@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.MultipartBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -202,6 +203,45 @@ class UpdatedFeedRepositoryWriteTest {
             runCurrent()
 
             assertEquals(0, refreshes.size)
+        }
+
+    @Test
+    fun `수정 결과를 기다리던 화면이 닫혀도 서버 저장은 끝까지 가고 목록을 고친다`() =
+        runTest {
+            api.feeds.feedsResponse = feedsResponseOf(feedResponse(feedId = 7L, isLiked = false, likeCount = 0))
+            val repository = createRepository(api, FakePendingFeedLikeStore())
+            repository.fetchFeeds(lastFeedId = 0L, size = 10, feedsOption = "ALL")
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.feedRefreshEvent.collect { refreshes += it }
+            }
+
+            val screen = launch {
+                repository.saveEditedFeed(
+                    7L,
+                    "수정한 글",
+                    novelId = null,
+                    collectionId = 5L,
+                    isSpoiler = false,
+                    isPublic = true,
+                    images = emptyList(),
+                )
+            }
+            runCurrent()
+            assertEquals(listOf(7L), api.putIds)
+
+            screen.cancel()
+            api.response.complete(Unit)
+            runCurrent()
+
+            assertTrue(screen.isCancelled)
+            assertEquals(
+                "수정한 글",
+                repository.sosoAllFeeds.value
+                    .feed(7L)
+                    .content,
+            )
+            assertEquals(1, refreshes.size)
         }
 
     private class WriteFeedApi(
