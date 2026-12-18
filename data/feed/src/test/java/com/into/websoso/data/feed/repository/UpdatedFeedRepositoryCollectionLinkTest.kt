@@ -2,6 +2,10 @@ package com.into.websoso.data.feed.repository
 
 import com.into.websoso.core.network.datasource.feed.FeedApi
 import com.into.websoso.data.feed.repository.model.UnlinkableCollectionException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -14,6 +18,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdatedFeedRepositoryCollectionLinkTest {
     private val api = CollectionLinkFeedApi()
 
@@ -69,11 +74,15 @@ class UpdatedFeedRepositoryCollectionLinkTest {
         }
 
     @Test
-    fun `수정 중 연결 불가 코드는 연결 불가 예외로 바꾸고 로컬 캐시를 고치지 않는다`() =
+    fun `수정 중 연결 불가 코드는 연결 불가 예외로 바꾸고 로컬 캐시와 목록을 그대로 둔다`() =
         runTest {
             api.feeds.feedsResponse = feedsResponseOf(feedResponse(feedId = 7L, isLiked = false, likeCount = 0))
             val repository = createRepository(api, FakePendingFeedLikeStore())
             repository.fetchFeeds(lastFeedId = 0L, size = 10, feedsOption = "ALL")
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.feedRefreshEvent.collect { refreshes += it }
+            }
             api.error = httpException(404, "COLLECTION-001")
 
             val result = runCatching {
@@ -88,7 +97,9 @@ class UpdatedFeedRepositoryCollectionLinkTest {
                 )
             }
 
+            runCurrent()
             assertTrue(result.exceptionOrNull() is UnlinkableCollectionException)
+            assertEquals(0, refreshes.size)
             assertEquals(
                 "content-7",
                 repository.sosoAllFeeds.value

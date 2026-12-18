@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.MultipartBody
@@ -151,6 +152,56 @@ class UpdatedFeedRepositoryWriteTest {
                     .feed(7L)
                     .content,
             )
+        }
+
+    @Test
+    fun `기존 글 수정이 성공하면 목록 새로고침을 한 번 요청한다`() =
+        runTest {
+            val repository = createRepository(api, FakePendingFeedLikeStore())
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.feedRefreshEvent.collect { refreshes += it }
+            }
+            api.response.complete(Unit)
+
+            repository.saveEditedFeed(
+                7L,
+                "컬렉션을 바꾼 글",
+                novelId = null,
+                collectionId = 5L,
+                isSpoiler = false,
+                isPublic = true,
+                images = emptyList(),
+            )
+            runCurrent()
+
+            assertEquals(1, refreshes.size)
+        }
+
+    @Test
+    fun `기존 글 수정이 실패하면 목록 새로고침을 요청하지 않는다`() =
+        runTest {
+            val repository = createRepository(api, FakePendingFeedLikeStore())
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.feedRefreshEvent.collect { refreshes += it }
+            }
+            api.response.completeExceptionally(IllegalStateException("Edit rejected"))
+
+            runCatching {
+                repository.saveEditedFeed(
+                    7L,
+                    "컬렉션을 바꾼 글",
+                    novelId = null,
+                    collectionId = 5L,
+                    isSpoiler = false,
+                    isPublic = true,
+                    images = emptyList(),
+                )
+            }
+            runCurrent()
+
+            assertEquals(0, refreshes.size)
         }
 
     private class WriteFeedApi(

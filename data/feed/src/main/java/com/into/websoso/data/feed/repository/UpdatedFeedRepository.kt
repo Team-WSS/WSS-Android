@@ -302,6 +302,8 @@ class UpdatedFeedRepository
          * 기존 피드를 수정합니다.
          * 서버 저장이 성공한 뒤에 로컬 캐시를 갱신하고, 실패하면 예외를 호출자에게 그대로 던집니다.
          * 수정은 전체 교체 방식이라 collectionId가 null이면 서버가 컬렉션 연결을 해제합니다.
+         * 로컬 캐시는 본문·스포일러·공개 여부만 고칠 수 있으므로, 성공하면 목록 새로고침도 요청해
+         * 연결한 작품·컬렉션까지 서버 값으로 맞춥니다(새 글 저장과 같은 방식).
          */
         suspend fun saveEditedFeed(
             feedId: Long,
@@ -333,6 +335,7 @@ class UpdatedFeedRepository
             }
 
             updateFeedInLocalCache(feedId, editedFeed, isSpoiler, isPublic)
+            _feedRefreshEvent.emit(Unit)
         }
 
         /**
