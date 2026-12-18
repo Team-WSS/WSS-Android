@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -160,10 +161,13 @@ private fun CollectionLinkHeader(onCloseClick: () -> Unit) {
                 .weight(1f)
                 .padding(start = 5.dp, bottom = 15.dp),
         )
+        // 누르는 영역은 48dp로 두고, 둘레 여백으로 아이콘을 시트 위·오른쪽에서 20dp 떨어진 자리에 맞춘다.
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .debouncedClickable(role = Role.Button, onClick = onCloseClick)
-                .padding(all = 20.dp),
+                .padding(horizontal = 9.dp, vertical = 8.5.dp)
+                .size(48.dp)
+                .debouncedClickable(role = Role.Button, onClick = onCloseClick),
         ) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.ic_cancel_modal),
