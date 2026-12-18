@@ -111,7 +111,8 @@ class FeedViewModel
             val category = state.sosoCategory
 
             if ((state.loading && feedId == null) || (!current.isLoadable && lastFeedId != 0L)) return
-            if (lastFeedId == 0L) staleSources -= state.currentSource
+            val source = state.currentSource
+            val wasStale = lastFeedId == 0L && staleSources.remove(source)
 
             _uiState.update { it.copy(loading = true) }
 
@@ -184,6 +185,8 @@ class FeedViewModel
                         }
                     }
                 }.onFailure {
+                    // 다시 받지 못했으면 "다시 받아야 함" 표시를 되돌려, 다음에 이 목록으로 넘어올 때 또 새로고침합니다.
+                    if (wasStale) staleSources += source
                     _uiState.update { it.copy(loading = false, isRefreshing = false, error = true) }
                 }
             }
