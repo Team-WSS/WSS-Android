@@ -9,16 +9,22 @@ import com.into.websoso.core.common.image.ImageCompressor
 import com.into.websoso.core.network.common.ImageDownloader
 import com.into.websoso.core.network.datasource.feed.FeedApi
 import com.into.websoso.core.network.datasource.feed.mapper.MultiPartMapper
+import com.into.websoso.core.network.datasource.feed.model.response.FeedDetailCollectionResponseDto
+import com.into.websoso.core.network.datasource.feed.model.response.FeedDetailResponseDto
 import com.into.websoso.data.feed.repository.UpdatedFeedRepository
 import com.into.websoso.data.feed.store.PendingFeedLikeStore
 import com.into.websoso.data.remote.api.NovelApi
 import com.into.websoso.data.repository.NovelRepository
 import com.into.websoso.domain.usecase.GetSearchedNovelsUseCase
+import com.into.websoso.ui.createFeed.model.ExistingImagesState
 import com.into.websoso.ui.createFeed.model.LinkedCollectionModel
+import com.into.websoso.ui.feedDetail.model.EditFeedModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -56,6 +62,9 @@ class CreateFeedViewModelTest {
 
     /** 다음 작성·수정 요청에 서버가 돌려줄 에러입니다. null이면 저장에 성공합니다. */
     private var saveError: Throwable? = null
+
+    /** 수정 화면이 기존 글을 조회할 때 서버가 줄 응답입니다. 완료하기 전까지 응답이 늦게 오는 상황입니다. */
+    private var feedDetail = CompletableDeferred<FeedDetailResponseDto>()
 
     @Before
     fun setUp() {
@@ -123,7 +132,39 @@ class CreateFeedViewModelTest {
             assertEquals(0, unlinkableEvents.size)
         }
 
-    private fun createViewModel(): CreateFeedViewModel {
+    @Test
+    fun `수정 화면의 기존 연결 정보가 늦게 와도 사용자가 바꾼 연결을 덮어쓰지 않는다`() =
+        runTest(dispatcher) {
+            val picked = LinkedCollectionModel(id = 5L, name = "새로 고른 컬렉션")
+
+            // 사용자가 아무것도 안 바꿨으면 기존 연결을 채운다.
+            assertEquals(LinkedCollectionModel(id = 3L, name = "기존 컬렉션"), linkedCollectionAfterLateDetail { })
+            // 응답 전에 다른 컬렉션을 골랐거나 연결을 풀었으면 그대로 둔다.
+            assertEquals(picked, linkedCollectionAfterLateDetail { it.updateLinkedCollection(picked) })
+            assertNull(linkedCollectionAfterLateDetail { it.clearLinkedCollection() })
+        }
+
+    /**
+     * 수정 화면을 열고 기존 글 조회 응답이 오기 전에 [changeByUser]를 한 뒤,
+     * 「기존 컬렉션」이 연결된 응답이 도착했을 때 화면에 남은 연결을 돌려줍니다.
+     */
+    private suspend fun TestScope.linkedCollectionAfterLateDetail(changeByUser: (CreateFeedViewModel) -> Unit): LinkedCollectionModel? {
+        feedDetail = CompletableDeferred()
+        val viewModel = createViewModel(EDITING_FEED)
+        runCurrent()
+
+        changeByUser(viewModel)
+        feedDetail.complete(
+            feedDetailResponse(
+                collection = FeedDetailCollectionResponseDto(isAvailable = true, collectionId = 3L, collectionName = "기존 컬렉션"),
+            ),
+        )
+        viewModel.awaitExistingImages()
+
+        return viewModel.linkedCollection.value
+    }
+
+    private fun createViewModel(feed: EditFeedModel? = null): CreateFeedViewModel {
         val repository = UpdatedFeedRepository(
             feedApi = fakeFeedApi(),
             pendingFeedLikeStore = unusedApi<PendingFeedLikeStore>(),
@@ -133,7 +174,7 @@ class CreateFeedViewModelTest {
             dispatcher = dispatcher,
         )
         return CreateFeedViewModel(
-            SavedStateHandle(),
+            SavedStateHandle(feed?.let { mapOf(FEED_KEY to it) }.orEmpty()),
             GetSearchedNovelsUseCase(NovelRepository(unusedApi<NovelApi>())),
             repository,
         ).also { viewModel -> owners.add(ViewModelStore().apply { put("createFeed", viewModel) }) }
@@ -151,6 +192,10 @@ class CreateFeedViewModelTest {
                         sentFeedParts += (args[0] as MultipartBody.Part).readBody()
                         saveError?.let { throw it }
                         Unit
+                    }
+
+                    "getFeed" -> {
+                        feedDetail.await()
                     }
 
                     else -> {
@@ -187,5 +232,49 @@ class CreateFeedViewModelTest {
             collect { events += it }
         }
         return events
+    }
+
+    /**
+     * 수정 화면이 기존 사진을 다 불러올 때까지 기다립니다.
+     * 사진 압축은 IO 스레드를 거쳐 돌아오므로 runCurrent만으로는 끝을 기다릴 수 없습니다.
+     */
+    private suspend fun CreateFeedViewModel.awaitExistingImages() {
+        val state = existingImagesState.first { it != ExistingImagesState.Loading }
+        assertEquals(ExistingImagesState.Loaded(emptyList()), state)
+    }
+
+    private fun feedDetailResponse(collection: FeedDetailCollectionResponseDto?): FeedDetailResponseDto =
+        FeedDetailResponseDto(
+            userId = 1L,
+            feedId = EDITING_FEED.feedId,
+            nickname = "작성자",
+            avatarImage = "",
+            createdDate = "",
+            feedContent = EDITING_FEED.feedContent,
+            likeCount = 0,
+            isLiked = false,
+            commentCount = 0,
+            novelId = null,
+            title = null,
+            novelRating = null,
+            novelRatingCount = null,
+            isSpoiler = false,
+            isModified = false,
+            isMyFeed = true,
+            isPublic = true,
+            images = emptyList(),
+            novelThumbnailImage = null,
+            novelGenre = null,
+            novelAuthor = null,
+            feedWriterNovelRating = null,
+            novelDescription = null,
+            collection = collection,
+        )
+
+    companion object {
+        // CreateFeedViewModel이 수정할 글을 꺼내는 키입니다.
+        private const val FEED_KEY = "FEED"
+
+        private val EDITING_FEED = EditFeedModel(feedId = 7L, novelId = null, novelTitle = null, feedContent = "기존 글")
     }
 }
