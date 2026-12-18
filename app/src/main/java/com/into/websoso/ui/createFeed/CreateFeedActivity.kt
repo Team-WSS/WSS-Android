@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.ImageLoader
 import coil.decode.ImageDecoderDecoder
@@ -23,12 +25,14 @@ import com.into.websoso.R.color.gray_200_949399
 import com.into.websoso.R.layout.activity_create_feed
 import com.into.websoso.R.style.body4
 import com.into.websoso.core.common.ui.base.BaseActivity
+import com.into.websoso.core.common.ui.custom.WebsosoCustomToast
 import com.into.websoso.core.common.util.DynamicLimitPhotoPicker
 import com.into.websoso.core.common.util.SingleEventHandler
 import com.into.websoso.core.common.util.collectWithLifecycle
 import com.into.websoso.core.common.util.getAdaptedParcelableExtra
 import com.into.websoso.core.common.util.showWebsosoSnackBar
 import com.into.websoso.core.common.util.showWebsosoToast
+import com.into.websoso.core.common.util.toIntPxFromDp
 import com.into.websoso.core.common.util.tracker.Tracker
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.resource.R.drawable.ic_blocked_user_snack_bar
@@ -320,17 +324,29 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
                             isCollectionSheetVisible = false
                         },
                         onDismiss = { isCollectionSheetVisible = false },
-                        onPrivateCollectionClick = {
-                            showWebsosoToast(
-                                context = this@CreateFeedActivity,
-                                message = getString(collection_link_private_unavailable),
-                                icon = ic_blocked_user_snack_bar,
-                            )
-                        },
+                        onPrivateCollectionClick = ::showPrivateCollectionToast,
                     )
                 }
             }
         }
+    }
+
+    /**
+     * Figma 위치대로 「해당 컬렉션 연결」 버튼 영역(73dp) 위로 33dp 떨어지게 띄웁니다.
+     * 토스트 위치는 화면 맨 아래 기준이라, 버튼 영역 아래에 있는 내비게이션 바 높이를 더합니다.
+     */
+    private fun showPrivateCollectionToast() {
+        val navigationBarHeight = ViewCompat
+            .getRootWindowInsets(window.decorView)
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+            ?.bottom ?: 0
+
+        WebsosoCustomToast
+            .make(this)
+            .setText(getString(collection_link_private_unavailable))
+            .setIcon(ic_blocked_user_snack_bar)
+            .setBottomOffset(navigationBarHeight + PRIVATE_COLLECTION_TOAST_OFFSET_DP.toIntPxFromDp())
+            .show()
     }
 
     private fun setupLoadingAnimation() {
@@ -351,6 +367,7 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
     companion object {
         private const val FEED = "FEED"
         private const val DEFAULT_FEED_ID = -1L
+        private const val PRIVATE_COLLECTION_TOAST_OFFSET_DP = 106
 
         fun getIntent(context: Context): Intent = Intent(context, CreateFeedActivity::class.java)
 

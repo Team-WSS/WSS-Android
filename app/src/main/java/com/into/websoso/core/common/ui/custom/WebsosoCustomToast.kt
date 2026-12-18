@@ -37,6 +37,12 @@ class WebsosoCustomToast(
         return this
     }
 
+    /** 화면 맨 아래에서 토스트 아래 끝까지의 거리(px)를 바꿉니다. 부르지 않으면 16dp입니다. */
+    fun setBottomOffset(offsetPx: Int): WebsosoCustomToast {
+        toast.setGravity(Gravity.BOTTOM or Gravity.CENTER, 0, offsetPx)
+        return this
+    }
+
     fun show() {
         toast.show()
     }
