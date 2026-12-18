@@ -57,7 +57,8 @@ import com.into.websoso.feature.collection.model.LinkableCollection
 
 /**
  * 피드에 연결할 컬렉션을 고르는 바텀시트입니다.
- * [selectedCollection]은 이미 연결한 컬렉션으로, 처음 선택 상태가 됩니다.
+ * [selectedCollection]은 이미 연결한 컬렉션입니다. 사용자가 시트에서 직접 고르기 전까지는 이 값을 선택 상태로 보여 줘서,
+ * 수정 화면의 기존 연결이 시트를 연 뒤에 와도 반영됩니다.
  * 「해당 컬렉션 연결」을 누르면 고른 컬렉션을 [onConnect]로 넘깁니다. 닫는 것은 호출한 쪽이 합니다.
  * 나만 보는 컬렉션은 고를 수 없고, 누르면 [onPrivateCollectionClick]으로 알립니다.
  * 앱 공용 토스트가 app 모듈에 있어 이 모듈에서는 띄울 수 없으므로, 안내는 호출한 쪽이 띄웁니다.
@@ -73,7 +74,8 @@ fun CollectionLinkBottomSheet(
     val viewModel: CollectionLinkViewModel = hiltViewModel()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by rememberSaveable { mutableStateOf(CollectionLinkTab.MY_COLLECTION) }
-    var selection by remember { mutableStateOf(CollectionLinkSelection(selectedCollection)) }
+    var userSelection by remember { mutableStateOf<CollectionLinkSelection?>(null) }
+    val selection = userSelection ?: CollectionLinkSelection(selectedCollection)
     val collections = viewModel.collections(selectedTab).collectAsLazyPagingItems()
 
     ModalBottomSheet(
@@ -89,10 +91,11 @@ fun CollectionLinkBottomSheet(
             selection = selection,
             onTabSelected = { selectedTab = it },
             onCollectionClick = { collection ->
-                if (!selection.isSelectable(collection)) {
+                if (selection.isSelectable(collection)) {
+                    userSelection = selection.click(collection)
+                } else {
                     onPrivateCollectionClick()
                 }
-                selection = selection.click(collection)
             },
             onConnectClick = { selection.selected?.let(onConnect) },
             onCloseClick = onDismiss,
