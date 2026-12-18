@@ -333,6 +333,8 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:background="@color/black_60_99000000"
+            android:clickable="true"
+            android:focusable="true"
             app:isVisible="@{viewModel.uploading}"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
