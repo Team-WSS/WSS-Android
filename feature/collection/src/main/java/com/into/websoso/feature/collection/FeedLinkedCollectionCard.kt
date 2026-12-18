@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.into.websoso.core.common.extensions.debouncedClickable
 import com.into.websoso.core.designsystem.theme.Gray200
 import com.into.websoso.core.designsystem.theme.Gray300
-import com.into.websoso.core.designsystem.theme.Gray50
+import com.into.websoso.core.designsystem.theme.Gray80
 import com.into.websoso.core.designsystem.theme.WebsosoTheme
 import com.into.websoso.core.resource.R
 import com.into.websoso.domain.collection.model.CollectionNovel
@@ -79,16 +79,17 @@ fun FeedUnavailableCollectionCard(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.feed_collection_unavailable_description),
                 color = Gray200,
-                style = WebsosoTheme.typography.label2,
+                style = WebsosoTheme.typography.label1,
             )
         }
+        // Figma: 위아래 20 + 아이콘 48 = 높이 88, 모서리 10, gray.80
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(108.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Gray50),
+                .height(88.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Gray80),
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_collection_empty),
