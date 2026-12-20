@@ -37,8 +37,8 @@ class FeedViewModel
         fun acknowledgeUnrestoredLikes() = feedRepository.acknowledgeUnrestoredLikes()
 
         /**
-         * 다른 목록을 보는 동안 글이 저장돼 서버 값과 달라졌을 수 있는 목록입니다.
-         * 저장이 성공하면 보고 있지 않은 목록을 여기에 넣고, 그 목록으로 넘어갈 때 한 번만 새로고침합니다.
+         * 서버 값과 달라졌을 수 있어 다시 받아야 하는 목록입니다. 첫 페이지를 다시 받는 데 성공하면 빠집니다.
+         * 저장이 성공하면 모든 목록을 여기에 넣고, 보고 있는 목록은 바로, 나머지는 그 목록으로 넘어갈 때 한 번 새로고침합니다.
          * 평소 탭 전환은 지금처럼 이미 받은 목록을 그대로 씁니다.
          */
         private val staleSources = mutableSetOf<FeedSource>()
@@ -52,7 +52,7 @@ class FeedViewModel
         private fun collectFeedRefreshEvent() {
             viewModelScope.launch {
                 feedRepository.feedRefreshEvent.collect {
-                    staleSources += FeedSource.entries - uiState.value.currentSource
+                    staleSources += FeedSource.entries
                     refresh()
                 }
             }
