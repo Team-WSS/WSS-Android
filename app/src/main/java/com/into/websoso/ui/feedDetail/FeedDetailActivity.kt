@@ -49,6 +49,7 @@ import com.into.websoso.databinding.DialogRemovePopupMenuBinding
 import com.into.websoso.databinding.DialogReportPopupMenuBinding
 import com.into.websoso.databinding.MenuFeedPopupBinding
 import com.into.websoso.feature.feed.component.FeedLikeSyncNotice
+import com.into.websoso.ui.collection.CollectionActivity
 import com.into.websoso.ui.createFeed.CreateFeedActivity
 import com.into.websoso.ui.expandedFeedImage.ExpandedFeedImageActivity
 import com.into.websoso.ui.feedDetail.FeedDetailActivity.MenuType.COMMENT
@@ -90,6 +91,11 @@ class FeedDetailActivity : BaseActivity<ActivityFeedDetailBinding>(activity_feed
         )
     }
     private lateinit var activityResultCallback: ActivityResultLauncher<Intent>
+
+    // 연결 컬렉션 화면에서는 컬렉션을 지우거나 고칠 수 있어, 돌아오면 상세를 다시 받습니다.
+    private val collectionLauncher = registerForActivityResult(StartActivityForResult()) {
+        feedDetailViewModel.refetchFeed()
+    }
     private val popupBinding: MenuFeedPopupBinding by lazy {
         MenuFeedPopupBinding.inflate(LayoutInflater.from(this))
     }
@@ -109,6 +115,10 @@ class FeedDetailActivity : BaseActivity<ActivityFeedDetailBinding>(activity_feed
 
             override fun onNovelInfoClick(novelId: Long) {
                 navigateToNovelDetail(novelId)
+            }
+
+            override fun onCollectionClick(collectionId: Long) {
+                collectionLauncher.launch(CollectionActivity.getIntent(this@FeedDetailActivity, collectionId = collectionId))
             }
 
             override fun onProfileClick(

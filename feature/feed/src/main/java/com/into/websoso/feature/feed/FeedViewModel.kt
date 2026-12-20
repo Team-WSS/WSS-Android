@@ -36,7 +36,16 @@ class FeedViewModel
 
         fun acknowledgeUnrestoredLikes() = feedRepository.acknowledgeUnrestoredLikes()
 
+        /**
+         * 서버 값과 달라졌을 수 있어 다시 받아야 하는 목록입니다. 첫 페이지를 다시 받는 데 성공하면 빠집니다.
+         * 저장이 성공하면 모든 목록을 여기에 넣고, 보고 있는 목록은 바로, 나머지는 그 목록으로 넘어갈 때 한 번 새로고침합니다.
+         * 이 화면이 새로 만들어지면 저장 신호를 놓쳤을 수 있어, 처음 보이는 목록을 뺀 나머지를 넣습니다.
+         * 평소 탭 전환은 지금처럼 이미 받은 목록을 그대로 씁니다.
+         */
+        private val staleSources = mutableSetOf<FeedSource>()
+
         init {
+            staleSources += FeedSource.entries - uiState.value.currentSource
             collectFeedRefreshEvent()
             collectFeedFlows()
             fetchNextPage()
@@ -45,6 +54,7 @@ class FeedViewModel
         private fun collectFeedRefreshEvent() {
             viewModelScope.launch {
                 feedRepository.feedRefreshEvent.collect {
+                    staleSources += FeedSource.entries
                     refresh()
                 }
             }
@@ -103,6 +113,8 @@ class FeedViewModel
             val category = state.sosoCategory
 
             if ((state.loading && feedId == null) || (!current.isLoadable && lastFeedId != 0L)) return
+            val source = state.currentSource
+            val wasStale = lastFeedId == 0L && staleSources.remove(source)
 
             _uiState.update { it.copy(loading = true) }
 
@@ -175,6 +187,8 @@ class FeedViewModel
                         }
                     }
                 }.onFailure {
+                    // 다시 받지 못했으면 "다시 받아야 함" 표시를 되돌려, 다음에 이 목록으로 넘어올 때 또 새로고침합니다.
+                    if (wasStale) staleSources += source
                     _uiState.update { it.copy(loading = false, isRefreshing = false, error = true) }
                 }
             }
@@ -221,20 +235,21 @@ class FeedViewModel
 
         fun updateTab(tab: FeedTab) {
             _uiState.update { it.copy(selectedTab = tab) }
-            if (uiState.value.currentData.feeds
-                    .isEmpty()
-            ) {
-                fetchNextPage(feedId = 0L)
-            }
+            fetchCurrentSourceIfNeeded()
         }
 
         fun updateSosoCategory(category: SosoFeedType) {
             if (uiState.value.sosoCategory == category) return
             _uiState.update { it.copy(sosoCategory = category) }
-            if (uiState.value.currentData.feeds
-                    .isEmpty()
-            ) {
-                fetchNextPage(feedId = 0L)
+            fetchCurrentSourceIfNeeded()
+        }
+
+        /** 넘어간 목록이 비어 있으면 처음부터 받고, 다른 목록에서 글을 저장한 뒤라면 한 번 새로고침합니다. */
+        private fun fetchCurrentSourceIfNeeded() {
+            val state = uiState.value
+            when {
+                state.currentData.feeds.isEmpty() -> fetchNextPage(feedId = 0L)
+                state.currentSource in staleSources -> refresh()
             }
         }
 

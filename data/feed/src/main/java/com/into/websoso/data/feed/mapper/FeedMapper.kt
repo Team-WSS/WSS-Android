@@ -2,6 +2,8 @@ package com.into.websoso.data.feed.mapper
 
 import com.into.websoso.core.network.datasource.feed.model.response.CommentResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.CommentsResponseDto
+import com.into.websoso.core.network.datasource.feed.model.response.FeedCollectionResponseDto
+import com.into.websoso.core.network.datasource.feed.model.response.FeedDetailCollectionResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedDetailResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedResponseDto
 import com.into.websoso.core.network.datasource.feed.model.response.FeedsResponseDto
@@ -11,6 +13,7 @@ import com.into.websoso.data.feed.model.CommentsEntity
 import com.into.websoso.data.feed.model.FeedDetailEntity
 import com.into.websoso.data.feed.model.FeedEntity
 import com.into.websoso.data.feed.model.FeedsEntity
+import com.into.websoso.data.feed.model.LinkedCollectionEntity
 import com.into.websoso.data.feed.model.PopularFeedsEntity
 
 fun FeedsResponseDto.toData(): FeedsEntity =
@@ -53,7 +56,24 @@ fun FeedDetailResponseDto.toData(): FeedDetailEntity =
                 description = novelDescription.orEmpty(),
             )
         },
+        collection = collection?.toData(),
     )
+
+/**
+ * 사용 가능하다고 해도 ID나 이름이 없으면 이동하거나 보여줄 수 없어 사용 불가로 봅니다.
+ */
+fun FeedDetailCollectionResponseDto.toData(): FeedDetailEntity.CollectionEntity {
+    val id = collectionId
+    val name = collectionName
+    if (isAvailable != true || id == null || name == null) return FeedDetailEntity.CollectionEntity.Unavailable
+    return FeedDetailEntity.CollectionEntity.Available(
+        id = id,
+        name = name,
+        description = collectionDescription,
+        novelCount = novelCount ?: 0,
+        novelImages = novelImages.orEmpty(),
+    )
+}
 
 fun FeedResponseDto.toData(): FeedEntity =
     FeedEntity(
@@ -83,7 +103,22 @@ fun FeedResponseDto.toData(): FeedEntity =
         genreName = genreName,
         userNovelRating = userNovelRating,
         feedWriterNovelRating = feedWriterNovelRating,
+        collection = collection?.toData(),
     )
+
+/**
+ * 사용 가능하다고 해도 ID나 이름이 없으면 이동하거나 보여줄 수 없어 사용 불가로 봅니다.
+ */
+fun FeedCollectionResponseDto.toData(): LinkedCollectionEntity {
+    val id = collectionId
+    val name = collectionName
+    if (isAvailable != true || id == null || name == null) return LinkedCollectionEntity.Unavailable
+    return LinkedCollectionEntity.Available(
+        id = id,
+        name = name,
+        novelCount = novelCount ?: 0,
+    )
+}
 
 fun CommentsResponseDto.toData(): CommentsEntity =
     CommentsEntity(

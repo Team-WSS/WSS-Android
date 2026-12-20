@@ -12,10 +12,12 @@ import com.into.websoso.data.repository.NotificationRepository
 import com.into.websoso.data.repository.UserRepository
 import com.into.websoso.ui.feedDetail.model.FeedDetailModel
 import com.into.websoso.ui.feedDetail.model.FeedDetailUiState
+import com.into.websoso.ui.feedDetail.model.toFeedDetailCollectionModel
 import com.into.websoso.ui.mapper.toCommentModel
 import com.into.websoso.ui.mapper.toFeedDetailModel
 import com.into.websoso.ui.mapper.toFeedModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,12 +36,41 @@ class UpdatedFeedDetailViewModel
         var commentId: Long = -1
             private set
         private var feedFlowJob: Job? = null
+        private var fetchFeedJob: Job? = null
 
         private val _feedDetailUiState: MutableLiveData<FeedDetailUiState> =
             MutableLiveData(FeedDetailUiState())
         val feedDetailUiState: LiveData<FeedDetailUiState> get() = _feedDetailUiState
         val likeSyncStates = feedRepository.likeSyncStates
         val isLikeRestoreFailed = feedRepository.isLikeRestoreFailed
+
+        init {
+            refetchFeedAfterSave()
+        }
+
+        /**
+         * 글 저장이 성공하면 상세를 다시 받습니다.
+         * 연결 컬렉션은 상세 조회로만 받는 값이라, 이 상세에서 연 수정 화면이 연결을 바꿔도 목록 캐시로는 고쳐지지 않습니다.
+         */
+        private fun refetchFeedAfterSave() {
+            viewModelScope.launch {
+                feedRepository.feedRefreshEvent.collect { refetchFeed() }
+            }
+        }
+
+        /** 상세를 서버에서 다시 받습니다. 연결 컬렉션처럼 상세 조회로만 받는 값을 새로 맞출 때 씁니다. */
+        fun refetchFeed() {
+            if (feedId != -1L) launchFetchSingleFeed(feedId)
+        }
+
+        /**
+         * 상세를 서버에서 받습니다. 아직 끝나지 않은 이전 조회는 취소합니다.
+         * 이전 조회는 바뀌기 전 값을 담고 있을 수 있어, 늦게 도착하면 새 조회 결과(예: 지운 컬렉션의 안내 카드)를 덮기 때문입니다.
+         */
+        private fun launchFetchSingleFeed(targetFeedId: Long) {
+            fetchFeedJob?.cancel()
+            fetchFeedJob = viewModelScope.launch { fetchSingleFeed(targetFeedId) }
+        }
 
         fun retryLike() {
             if (feedId != -1L) feedRepository.retryPendingLikes(setOf(feedId))
@@ -64,8 +95,8 @@ class UpdatedFeedDetailViewModel
                 previousStack = FeedDetailUiState.PreviousStack(from),
             ) ?: FeedDetailUiState()
 
+            launchFetchSingleFeed(feedId)
             viewModelScope.launch {
-                launch { fetchSingleFeed(feedId) }
                 launch { fetchMyProfile() }
                 launch { fetchComments(feedId) }
                 observeFeedStream(feedId)
@@ -134,9 +165,12 @@ class UpdatedFeedDetailViewModel
                                 feedWriterNovelRating = novelEntity.feedWriterNovelRating,
                             )
                         },
+                        collection = result.collection?.toFeedDetailCollectionModel(),
                     ),
                 )
             }.onFailure {
+                // 새 조회가 이전 조회를 취소한 경우입니다. 실패가 아니므로 에러 화면을 띄우지 않습니다.
+                if (it is CancellationException) throw it
                 val currentUiState = _feedDetailUiState.value ?: return@onFailure
                 if (currentUiState.feedDetail.feed == null) {
                     _feedDetailUiState.value = currentUiState.copy(loading = false, error = true)

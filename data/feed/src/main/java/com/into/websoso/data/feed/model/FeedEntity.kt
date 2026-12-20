@@ -18,6 +18,7 @@ data class FeedEntity(
     val genreName: String?,
     val userNovelRating: Float?,
     val feedWriterNovelRating: Float?,
+    val collection: LinkedCollectionEntity?,
 ) {
     data class UserEntity(
         val id: Long,

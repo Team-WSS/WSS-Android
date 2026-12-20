@@ -2,6 +2,7 @@ package com.into.websoso.feed.mapper
 
 import com.into.websoso.data.feed.model.FeedEntity
 import com.into.websoso.data.feed.model.FeedsEntity
+import com.into.websoso.data.feed.model.LinkedCollectionEntity
 import com.into.websoso.feed.model.Feed
 import com.into.websoso.feed.model.Feeds
 import com.into.websoso.feed.model.UserFeeds
@@ -42,7 +43,19 @@ fun FeedEntity.toDomain(): Feed =
         genreName = genreName,
         userNovelRating = userNovelRating,
         feedWriterNovelRating = feedWriterNovelRating,
+        linkedCollection = collection?.toDomain(),
     )
+
+fun LinkedCollectionEntity.toDomain(): Feed.LinkedCollection =
+    when (this) {
+        is LinkedCollectionEntity.Available -> Feed.LinkedCollection.Available(
+            id = id,
+            name = name,
+            novelCount = novelCount,
+        )
+
+        LinkedCollectionEntity.Unavailable -> Feed.LinkedCollection.Unavailable
+    }
 
 fun UserFeedsEntity.toDomain(): UserFeeds =
     UserFeeds(
@@ -103,6 +116,7 @@ fun UserFeedsEntity.UserFeedEntity.toDomain(
         genreName = this.genre,
         userNovelRating = this.userNovelRating,
         feedWriterNovelRating = this.feedWriterNovelRating,
+        linkedCollection = this.collection?.toFeedCollectionEntity()?.toDomain(),
     )
 
 fun UserFeedsEntity.UserFeedEntity.toFeedEntity(
@@ -136,4 +150,16 @@ fun UserFeedsEntity.UserFeedEntity.toFeedEntity(
         genreName = this.genre,
         userNovelRating = this.userNovelRating,
         feedWriterNovelRating = this.feedWriterNovelRating,
+        collection = this.collection?.toFeedCollectionEntity(),
     )
+
+private fun UserFeedsEntity.UserFeedCollectionEntity.toFeedCollectionEntity(): LinkedCollectionEntity =
+    when (this) {
+        is UserFeedsEntity.UserFeedCollectionEntity.Available -> LinkedCollectionEntity.Available(
+            id = id,
+            name = name,
+            novelCount = novelCount,
+        )
+
+        UserFeedsEntity.UserFeedCollectionEntity.Unavailable -> LinkedCollectionEntity.Unavailable
+    }

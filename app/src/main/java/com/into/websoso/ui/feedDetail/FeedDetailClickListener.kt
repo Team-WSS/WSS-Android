@@ -10,6 +10,8 @@ interface FeedDetailClickListener {
 
     fun onNovelInfoClick(novelId: Long)
 
+    fun onCollectionClick(collectionId: Long)
+
     fun onProfileClick(
         userId: Long,
         isMyFeed: Boolean,
