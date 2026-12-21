@@ -259,7 +259,7 @@
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="20dp"
                     android:background="@drawable/bg_explore_primary20_radius_14dp"
-                    android:visibility="invisible"
+                    android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/wset_create_feed_search_novel">
@@ -309,6 +309,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="28dp"
                     android:layout_marginBottom="80dp"
+                    app:layout_goneMarginTop="30dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
