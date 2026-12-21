@@ -143,18 +143,29 @@
                 app:layout_constraintTop_toBottomOf="@id/tv_create_feed_not_exist_result" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <TextView
-            android:id="@+id/tv_create_feed_search_novel_connect_button"
+        <FrameLayout
+            android:id="@+id/fl_create_feed_search_novel_connect_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/primary_100_6A5DFD"
-            android:gravity="center"
-            android:paddingVertical="18dp"
-            android:text="@string/tv_create_feed_search_novel_connect_button"
-            android:textAppearance="@style/title2"
-            android:textColor="@color/white"
+            android:background="@color/white"
+            android:clickable="true"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:paddingHorizontal="12.5dp"
+            android:paddingVertical="10dp"
             android:visibility="invisible"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <TextView
+                android:id="@+id/tv_create_feed_search_novel_connect_button"
+                android:layout_width="match_parent"
+                android:layout_height="53dp"
+                android:background="@drawable/bg_novel_detail_primary_100_radius_14dp"
+                android:gravity="center"
+                android:text="@string/tv_create_feed_search_novel_connect_button"
+                android:textAppearance="@style/title2"
+                android:textColor="@color/white" />
+        </FrameLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>
