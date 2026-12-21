@@ -102,30 +102,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <TextView
-                    android:id="@+id/tv_create_feed_category"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
-                    android:layout_marginTop="32dp"
-                    android:text="@string/tv_create_feed_write_content"
-                    android:textAppearance="@style/title2"
-                    android:textColor="@color/black"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
                 <com.into.websoso.core.common.ui.custom.WebsosoChipGroup
                     android:id="@+id/wcg_detail_explore_info_genre"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="20dp"
                     android:layout_marginStart="20dp"
-                    android:layout_marginTop="16dp"
                     android:layout_marginEnd="20dp"
                     app:chipSpacingHorizontal="6dp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/tv_create_feed_category"
+                    app:layout_constraintTop_toTopOf="parent"
                     app:singleSelection="false" />
 
                 <EditText
@@ -133,7 +120,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="30dp"
                     android:layout_marginEnd="20dp"
                     android:background="@drawable/bg_create_feed_edit_text_radius_14dp"
                     android:gravity="top"
