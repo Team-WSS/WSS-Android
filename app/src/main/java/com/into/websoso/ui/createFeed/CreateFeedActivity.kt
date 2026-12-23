@@ -160,7 +160,7 @@ class CreateFeedActivity : BaseActivity<ActivityCreateFeedBinding>(activity_crea
         }
 
         binding.ivCreateFeedRemoveButton.setOnClickListener {
-            binding.clCreateFeedNovelInfo.visibility = View.INVISIBLE
+            binding.clCreateFeedNovelInfo.visibility = View.GONE
             createFeedViewModel.updateSelectedNovelClear()
         }
 

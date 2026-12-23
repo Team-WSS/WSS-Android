@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +57,7 @@ import com.into.websoso.feature.collection.model.CollectionLinkItem
 import com.into.websoso.feature.collection.model.CollectionLinkSelection
 import com.into.websoso.feature.collection.model.CollectionLinkTab
 import com.into.websoso.feature.collection.model.LinkableCollection
+import kotlin.math.roundToInt
 
 /**
  * 피드에 연결할 컬렉션을 고르는 바텀시트입니다.
@@ -80,10 +84,13 @@ fun CollectionLinkBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.blockUpwardOvershoot(sheetState),
         sheetState = sheetState,
         containerColor = White,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        // 기본값을 쓰면 시트가 상태바에 닿을 때 높이가 바뀌어, 위로 튕기는 애니메이션이 다시 시작된다.
+        contentWindowInsets = { WindowInsets(0) },
     ) {
         CollectionLinkContent(
             selectedTab = selectedTab,
@@ -102,6 +109,18 @@ fun CollectionLinkBottomSheet(
         )
     }
 }
+
+/** 시트를 위로 빠르게 튕겨도 펼친 높이보다 올라가지 않게, 넘어간 만큼 내려서 배치한다. */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Modifier.blockUpwardOvershoot(sheetState: SheetState): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val expandedTop = (constraints.maxHeight - placeable.height).coerceAtLeast(0)
+        layout(placeable.width, placeable.height) {
+            val overshoot = (expandedTop - sheetState.requireOffset().roundToInt()).coerceAtLeast(0)
+            placeable.place(0, overshoot)
+        }
+    }
 
 @Composable
 private fun CollectionLinkContent(
