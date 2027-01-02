@@ -22,6 +22,7 @@ import com.into.websoso.databinding.DialogReportPopupMenuBinding
 import com.into.websoso.databinding.FragmentFeedBinding
 import com.into.websoso.feature.feed.FeedRoute
 import com.into.websoso.feature.feed.FeedViewModel
+import com.into.websoso.ui.collection.CollectionActivity
 import com.into.websoso.ui.createFeed.CreateFeedActivity
 import com.into.websoso.ui.feedDetail.FeedDetailActivity
 import com.into.websoso.ui.feedDetail.model.EditFeedModel
@@ -63,6 +64,7 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>(fragment_feed) {
                             )
                         },
                         onNovelClick = { novelId -> navigateToNovelDetail(novelId) },
+                        onCollectionClick = { collectionId -> navigateToCollectionDetail(collectionId) },
                         onContentClick = { feedId, isLiked ->
                             navigateToFeedDetail(
                                 feedId,
@@ -184,6 +186,10 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>(fragment_feed) {
 
     private fun navigateToNovelDetail(novelId: Long) {
         startActivity(NovelDetailActivity.getIntent(requireContext(), novelId))
+    }
+
+    private fun navigateToCollectionDetail(collectionId: Long) {
+        startActivity(CollectionActivity.getIntent(requireContext(), collectionId = collectionId))
     }
 
     override fun onViewCreated(

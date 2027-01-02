@@ -8,17 +8,25 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.into.websoso.data.feed.model.FeedDetailEntity
 import com.into.websoso.data.feed.repository.UpdatedFeedRepository
+import com.into.websoso.data.feed.repository.model.UnlinkableCollectionException
 import com.into.websoso.domain.usecase.GetSearchedNovelsUseCase
+import com.into.websoso.ui.createFeed.model.ExistingImagesState
+import com.into.websoso.ui.createFeed.model.LinkedCollectionModel
 import com.into.websoso.ui.createFeed.model.SearchNovelUiState
 import com.into.websoso.ui.feedDetail.model.EditFeedModel
 import com.into.websoso.ui.mapper.toUi
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -37,6 +45,17 @@ class CreateFeedViewModel
         private val _selectedNovelTitle: MutableLiveData<String> = MutableLiveData()
         val selectedNovelTitle: LiveData<String> get() = _selectedNovelTitle
 
+        private val _existingImagesState = MutableStateFlow<ExistingImagesState>(ExistingImagesState.None)
+        val existingImagesState: StateFlow<ExistingImagesState> get() = _existingImagesState
+
+        private var addedImages: List<Uri> = emptyList()
+
+        private val _linkedCollection = MutableStateFlow<LinkedCollectionModel?>(null)
+        val linkedCollection: StateFlow<LinkedCollectionModel?> get() = _linkedCollection
+
+        // 사용자가 컬렉션 연결을 바꿨으면, 늦게 도착한 기존 연결 정보로 덮어쓰지 않는다.
+        private var isCollectionChangedByUser = false
+
         private val _attachedImages = MutableStateFlow<List<Uri>>(emptyList())
         val attachedImages: StateFlow<List<Uri>> get() = _attachedImages
 
@@ -46,10 +65,16 @@ class CreateFeedViewModel
         private val _updateFeedSuccessEvent: MutableSharedFlow<Unit> = MutableSharedFlow()
         val updateFeedSuccessEvent: SharedFlow<Unit> get() = _updateFeedSuccessEvent.asSharedFlow()
 
+        // 저장 실패 안내는 화면이 받을 때까지 담아 둡니다. 앱이 백그라운드인 동안 실패해도 돌아오면 안내합니다.
+        private val _unlinkableCollectionEvent = Channel<Unit>(Channel.BUFFERED)
+        val unlinkableCollectionEvent: Flow<Unit> = _unlinkableCollectionEvent.receiveAsFlow()
+
+        private val _saveFailedEvent = Channel<Unit>(Channel.BUFFERED)
+        val saveFailedEvent: Flow<Unit> = _saveFailedEvent.receiveAsFlow()
+
         private val _isUploading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isUploading: LiveData<Boolean> get() = _isUploading
 
-        val isLoading: MutableLiveData<Boolean> = MutableLiveData(false)
         val isActivated: MediatorLiveData<Boolean> = MediatorLiveData(false)
         val isSpoiled: MutableLiveData<Boolean> = MutableLiveData(false)
         val isPublic: MutableLiveData<Boolean> = MutableLiveData(true)
@@ -57,6 +82,13 @@ class CreateFeedViewModel
 
         private var novelId: Long? = null
         private var searchedText = ""
+        private var existingImagesFeedId: Long? = null
+
+        /**
+         * 더 첨부할 수 있는 사진 수입니다. 기존 사진을 다 불러오기 전에는 기존 사진 수를 몰라 0입니다.
+         */
+        val remainingImageCount: Int
+            get() = if (existingImagesState.value.isReady) MAX_IMAGE_COUNT - attachedImages.value.size else 0
 
         init {
             savedStateHandle.get<EditFeedModel>("FEED")?.let { feed ->
@@ -65,70 +97,115 @@ class CreateFeedViewModel
                 content.value = feed.feedContent
                 isSpoiled.value = feed.isSpoiler
                 isPublic.value = feed.isPublic
-                if (feed.imageUrls.isNotEmpty()) loadFeedImages(feed.feedId)
+                // 수정 모드면 진입점이 넘긴 사진 주소와 상관없이 항상 서버에서 기존 사진을 불러온다.
+                if (feed.feedId != DEFAULT_FEED_ID) {
+                    existingImagesFeedId = feed.feedId
+                    loadExistingImages(feed.feedId)
+                }
             }
 
             isActivated.addSource(content) { updateIsActivated() }
         }
 
         /**
-         * 기존 피드의 이미지 로드를 시작하고 성공 시 압축 후 첨부 목록에 추가합니다.
+         * 기존 피드의 사진을 모두 불러와 압축합니다. 한 장이라도 실패하면 실패 상태가 되어 저장할 수 없습니다.
          */
-        private fun loadFeedImages(feedId: Long) {
-            loadExistImages(feedId) { result ->
-                result.onSuccess { uris ->
-                    if (uris.isNotEmpty()) {
-                        addCompressedImages(uris)
-                    }
-                }
-            }
-        }
-
-        /**
-         * 피드 상세 정보를 조회하여 연관된 모든 이미지를 다운로드합니다.
-         */
-        private fun loadExistImages(
-            feedId: Long,
-            onComplete: (Result<List<Uri>>) -> Unit,
-        ) {
+        private fun loadExistingImages(feedId: Long) {
+            updateExistingImagesState(ExistingImagesState.Loading)
             viewModelScope.launch {
-                val result = runCatching {
-                    val feed = feedRepository.fetchFeed(feedId)
-                    downloadAllImages(feed.images)
-                }
-                onComplete(result)
+                val state = runCatching {
+                    downloadAndCompressExistingImages(feedId)
+                }.fold(
+                    onSuccess = { images -> ExistingImagesState.Loaded(images) },
+                    onFailure = { throwable ->
+                        if (throwable is CancellationException) throw throwable
+                        Log.e("CreateFeedViewModel", throwable.message.toString())
+                        ExistingImagesState.Failed
+                    },
+                )
+                updateExistingImagesState(state)
             }
         }
 
         /**
-         * 다수의 이미지 URL을 순차적으로 다운로드하여 Uri 리스트로 반환합니다.
+         * 피드 상세 정보를 조회해 기존 연결 컬렉션을 채우고, 기존 사진을 순서대로 내려받고 압축합니다.
+         * 빠지는 사진이 있으면 예외를 던집니다.
          */
-        private suspend fun downloadAllImages(imageUrls: List<String>): List<Uri> {
-            val uris = mutableListOf<Uri>()
-
-            imageUrls.forEach { url ->
-                val uri = safeDownloadImage(url)
-                uri?.let { uris.add(it) }
+        private suspend fun downloadAndCompressExistingImages(feedId: Long): List<Uri> {
+            val feed = feedRepository.fetchFeed(feedId)
+            updateExistingCollection(feed.collection)
+            val imageUrls = feed.images
+            val downloadedImages = imageUrls.map { url ->
+                checkNotNull(feedRepository.downloadImage(url).getOrThrow()) { "기존 사진을 내려받지 못했습니다." }
             }
-
-            return uris
+            val compressedImages = feedRepository.compressImages(downloadedImages)
+            check(compressedImages.size == downloadedImages.size) {
+                "기존 사진 ${downloadedImages.size}장 중 ${compressedImages.size}장만 압축했습니다."
+            }
+            return compressedImages
         }
 
         /**
-         * 단일 이미지 URL을 안전하게 다운로드합니다.
+         * 수정 모드에서 기존 연결 컬렉션을 채웁니다.
+         * 사용할 수 없는 컬렉션은 서버가 ID를 주지 않아 비워 두므로, 이대로 저장하면 연결이 해제됩니다.
          */
-        private suspend fun safeDownloadImage(url: String): Uri? =
-            runCatching {
-                feedRepository.downloadImage(url).getOrThrow()
-            }.onFailure {
-                Log.e("CreateFeedViewModel", it.message.toString())
-            }.getOrNull()
+        private fun updateExistingCollection(collection: FeedDetailEntity.CollectionEntity?) {
+            if (isCollectionChangedByUser) return
+            _linkedCollection.value = (collection as? FeedDetailEntity.CollectionEntity.Available)?.let {
+                LinkedCollectionModel(id = it.id, name = it.name)
+            }
+        }
 
         /**
-         * 내용 및 카테고리 선택 여부를 확인하여 작성 완료 버튼의 활성화 상태를 갱신합니다.
+         * 컬렉션 불러오기 바텀시트에서 고른 컬렉션을 연결합니다. 저장할 때 이 컬렉션 ID를 보냅니다.
+         */
+        fun updateLinkedCollection(collection: LinkedCollectionModel) {
+            isCollectionChangedByUser = true
+            _linkedCollection.value = collection
+        }
+
+        /**
+         * 컬렉션 연결을 풉니다. 수정 화면에서는 저장할 때 서버가 연결을 해제합니다.
+         */
+        fun clearLinkedCollection() {
+            isCollectionChangedByUser = true
+            _linkedCollection.value = null
+        }
+
+        /**
+         * 기존 사진 불러오기에 실패했을 때 처음부터 다시 불러옵니다.
+         */
+        fun retryExistingImages() {
+            val feedId = existingImagesFeedId ?: return
+            if (existingImagesState.value != ExistingImagesState.Failed) return
+            loadExistingImages(feedId)
+        }
+
+        private fun updateExistingImagesState(state: ExistingImagesState) {
+            _existingImagesState.value = state
+            updateAttachedImages()
+            updateIsActivated()
+        }
+
+        private fun updateAddedImages(images: List<Uri>) {
+            addedImages = images
+            updateAttachedImages()
+        }
+
+        /**
+         * 기존 사진(원래 순서) 뒤에 새로 추가한 사진을 붙여 첨부 목록을 만듭니다.
+         */
+        private fun updateAttachedImages() {
+            _attachedImages.value = existingImagesState.value.loadedImages() + addedImages
+        }
+
+        private fun ExistingImagesState.loadedImages(): List<Uri> = (this as? ExistingImagesState.Loaded)?.images.orEmpty()
+
+        /**
+         * 내용 입력 여부와 기존 사진 불러오기 상태를 확인하여 작성 완료 버튼의 활성화 상태를 갱신합니다.
          */
         private fun updateIsActivated() {
-            isActivated.value = content.value.isNullOrEmpty().not()
+            isActivated.value = content.value.isNullOrEmpty().not() && existingImagesState.value.isReady
         }
 
         /**
@@ -142,6 +219,7 @@ class CreateFeedViewModel
                     feedRepository.saveFeed(
                         feedContent = content.value.orEmpty(),
                         novelId = novelId,
+                        collectionId = linkedCollection.value?.id,
                         isSpoiler = isSpoiled.value ?: false,
                         isPublic = isPublic.value ?: true,
                         images = attachedImages.value,
@@ -149,17 +227,20 @@ class CreateFeedViewModel
                 }.onSuccess {
                     _isUploading.value = false
                     _updateFeedSuccessEvent.emit(Unit)
-                }.onFailure {
+                }.onFailure { throwable ->
                     _isUploading.value = false
+                    handleSaveFailure(throwable)
                 }
             }
         }
 
         /**
-         * 기존에 작성된 피드 내용을 수정 요청합니다. (Repository에서 로컬 캐시 즉시 갱신 처리됨)
+         * 기존에 작성된 피드 내용을 수정 요청합니다. 서버 저장이 성공해야 성공 이벤트를 보냅니다.
+         * 기존 사진을 불러오는 중이거나 불러오지 못했으면 사진이 빠진 채 저장되지 않도록 요청하지 않습니다.
          */
         fun editFeed(feedId: Long) {
             if (isUploading.value == true) return
+            if (!existingImagesState.value.isReady) return
             viewModelScope.launch {
                 runCatching {
                     _isUploading.value = true
@@ -167,6 +248,7 @@ class CreateFeedViewModel
                         feedId = feedId,
                         editedFeed = content.value.orEmpty(),
                         novelId = novelId,
+                        collectionId = linkedCollection.value?.id,
                         isSpoiler = isSpoiled.value ?: false,
                         isPublic = isPublic.value ?: true,
                         images = attachedImages.value,
@@ -174,10 +256,28 @@ class CreateFeedViewModel
                 }.onSuccess {
                     _isUploading.value = false
                     _updateFeedSuccessEvent.emit(Unit)
-                }.onFailure {
+                }.onFailure { throwable ->
                     _isUploading.value = false
+                    handleSaveFailure(throwable)
                 }
             }
+        }
+
+        /**
+         * 저장 실패를 화면에 알립니다.
+         * 연결한 컬렉션을 서버가 쓸 수 없다고 거절하면(비공개·차단·없음) 연결을 풀고 연결 불가를 안내합니다.
+         * 피드는 저장되지 않았으므로 사용자가 다시 저장하면 컬렉션 없이 저장됩니다.
+         * 그 밖의 이유(네트워크·서버 오류 등)로 실패하면 다시 시도하라고 안내합니다.
+         * 화면이 닫혀 기다리기가 취소된 경우에는 알리지 않습니다.
+         */
+        private suspend fun handleSaveFailure(throwable: Throwable) {
+            if (throwable is CancellationException) return
+            if (throwable !is UnlinkableCollectionException) {
+                _saveFailedEvent.send(Unit)
+                return
+            }
+            clearLinkedCollection()
+            _unlinkableCollectionEvent.send(Unit)
         }
 
         /**
@@ -295,12 +395,11 @@ class CreateFeedViewModel
 
         /**
          * 최대 이미지 개수를 초과하지 않는지 검증한 후 이미지 추가 프로세스를 진행합니다.
+         * 기존 사진을 다 불러오기 전에는 남은 장수를 알 수 없어 추가하지 않습니다.
          */
         fun addImages(newImages: List<Uri>) {
-            val current = _attachedImages.value
-            val remaining = MAX_IMAGE_COUNT - current.size
-
-            if (remaining >= newImages.size) {
+            if (!existingImagesState.value.isReady) return
+            if (remainingImageCount >= newImages.size) {
                 addCompressedImages(newImages)
             } else {
                 _exceedingImageCountEvent.tryEmit(Unit)
@@ -320,7 +419,7 @@ class CreateFeedViewModel
                 runCatching {
                     feedRepository.compressImages(newImages)
                 }.onSuccess { compressedImages ->
-                    _attachedImages.value = attachedImages.value + compressedImages
+                    updateAddedImages(addedImages + compressedImages)
                 }.onFailure {
                     addCompressedImages(newImages, retryCount + 1)
                 }
@@ -328,17 +427,28 @@ class CreateFeedViewModel
         }
 
         /**
-         * 첨부된 목록에서 특정 위치의 이미지를 제거합니다.
+         * 첨부된 목록에서 특정 위치의 이미지를 제거합니다. 사용자가 지운 기존 사진은 저장할 때 빠집니다.
          */
         fun removeImage(index: Int) {
-            attachedImages.value
-                .toMutableList()
-                .also { image -> if (index in image.indices) image.removeAt(index) }
-                .let { _attachedImages.value = it }
+            val existingImages = existingImagesState.value.loadedImages()
+            when (index) {
+                in existingImages.indices -> updateExistingImagesState(
+                    ExistingImagesState.Loaded(existingImages.withoutIndex(index)),
+                )
+
+                in attachedImages.value.indices -> updateAddedImages(
+                    addedImages.withoutIndex(index - existingImages.size),
+                )
+            }
         }
+
+        private fun List<Uri>.withoutIndex(index: Int): List<Uri> = filterIndexed { i, _ -> i != index }
 
         companion object {
             const val MAX_IMAGE_COUNT: Int = 5
             private const val MAX_RETRY_COUNT: Int = 3
+
+            // 새 글 작성을 뜻하는 feedId. CreateFeedActivity의 DEFAULT_FEED_ID와 같은 값이다.
+            private const val DEFAULT_FEED_ID: Long = -1L
         }
     }

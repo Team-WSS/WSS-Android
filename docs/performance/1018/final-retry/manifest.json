@@ -1,0 +1,67 @@
+{
+  "base_revision": "75772b453a6f59b855df558f2fc4b9b8b92908dd",
+  "branch": "test/1018",
+  "avd": "Pixel_7_Pro",
+  "android_api": 36,
+  "abi": "arm64-v8a",
+  "package": "com.into.websoso.bench1018",
+  "launcher": "com.into.websoso.ui.splash.SplashActivity",
+  "apk_bytes": 88258244,
+  "apk_sha256": "879bfdc254af4395d7aa99444791b0ca99fd0d45f1f49f18b7ad07a9b81e0938",
+  "compile_mode": "requested speed; command Success; arm64 verify (cmdline) before and after the request",
+  "internet_permission": false,
+  "content_http_requests": 0,
+  "auth": "synthetic reissue with alternating local DataStore writes",
+  "inputs": {
+    "popular": 3,
+    "feed": 6,
+    "taste": 10,
+    "collection": 0,
+    "image": "320x480 PNG via prewarmed Coil disk cache"
+  },
+  "clock_validation": "app elapsedRealtimeNanos sample inside synchronous device-shell BOOTTIME bracket following captured frames; /proc/uptime 10ms quantization; 100ms maximum bracket width",
+  "observed": {
+    "seed": {
+      "attempted": 1,
+      "valid_runs": 1
+    },
+    "warmup": {
+      "attempted": 4,
+      "valid_runs": 4
+    },
+    "aa": {
+      "attempted": 8,
+      "valid_runs": 8
+    },
+    "main": {
+      "attempted": 36,
+      "valid_runs": 36
+    }
+  },
+  "summary": {
+    "main_blocks": 13,
+    "primary_title_valid": 36,
+    "primary_cover_valid": 36,
+    "main_metric_exclusions": {
+      "scroll_to_feed_frame": 36
+    },
+    "additional_sessions": 0
+  },
+  "record_scope": "Independent final emulator session; groups and paired comparisons use only this session.",
+  "environment_evidence": "environment-summary.json",
+  "execution_ledger": "../execution-ledger.csv",
+  "registered_order": "../order.csv",
+  "events": "events.csv",
+  "runs": "runs.csv",
+  "sha256_relative_to_manifest": {
+    "../home1018.png": "7ef6c2e8ec3b2be513371ea53f1a4a2f173e3c1d326511c6f1642d4de2ebbc56",
+    "../instrumentation.patch": "7e2f26c11908b4ecd1728329810b0b95129c8f97ae740ce8149f0dbe509c55f4",
+    "../order.csv": "868027eb4080dc5d688e71de77493634b21ba8678711c16df1f0a14032d9ab90",
+    "../capture.py": "7db159c25828d40e3f09ba68112ccb58e19e045f85f2cd2f8c30ffb553671b3a",
+    "../prepare-build.py": "0a4eb74985033edea437e4259bb8d3911bd6a0a3baf1c65c39c2cc69b66f3a86",
+    "../analysis.py": "2a3bcd1c890df7e1d7e51590ffec1e01c1db9bac7c4c370aeef756b8d352c80c",
+    "../timeline.py": "29d7313d7ece8a142e62a52b423a76e275d8d0a99637ae06aefa3d2c4cf18a3b",
+    "events.csv": "2b0e39acb667ee49abaf66bf1b254111f05c0005150bbde906dff314b818fb81",
+    "runs.csv": "fe4be477465219a31a54eac2dd77832c47d1eb238f3f9ff42bd922fff0b30053"
+  }
+}

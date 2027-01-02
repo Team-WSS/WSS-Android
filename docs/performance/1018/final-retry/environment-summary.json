@@ -1,0 +1,73 @@
+{
+  "avd": "Pixel_7_Pro",
+  "api": 36,
+  "abi": "arm64-v8a",
+  "display": "Physical size: 1440x3120",
+  "density": "Physical density: 560",
+  "orientation_at_preflight": [
+    "mCurrentRotation=ROTATION_0"
+  ],
+  "storage_level_before_after": [
+    [
+      "NORMAL"
+    ],
+    [
+      "NORMAL"
+    ]
+  ],
+  "guest_free_mib_range_at_block_start": [
+    662.6,
+    663.0
+  ],
+  "host": {
+    "logical_cores": 8,
+    "ram_gib": 16,
+    "preflight_sample_interval_s_approx": 5,
+    "cpu_idle_percent_samples": [
+      75.62,
+      85.38
+    ],
+    "swap_mib_between_samples": {
+      "in": 14.72,
+      "out": 0.0
+    },
+    "one_minute_load_range_at_main_block_start": [
+      2.84,
+      4.82
+    ]
+  },
+  "block_start_checks": {
+    "counts_by_stage": {
+      "seed": 1,
+      "warmup": 4,
+      "aa": 4,
+      "main": 13
+    },
+    "all_booted": true,
+    "all_awake": true,
+    "any_locked": false,
+    "any_anr_dialog": false,
+    "thermal_status_values": [
+      "0"
+    ]
+  },
+  "compilation": {
+    "command": "cmd package compile -m speed -f com.into.websoso.bench1018",
+    "exit_code": 0,
+    "output": "Success",
+    "observed_primary_abi": {
+      "before_request": [
+        "arm64: [status=verify] [reason=cmdline] [primary-abi]"
+      ],
+      "after_request": [
+        "arm64: [status=verify] [reason=cmdline] [primary-abi]"
+      ],
+      "before_main": [
+        "arm64: [status=verify] [reason=cmdline] [primary-abi]"
+      ],
+      "after_main": [
+        "arm64: [status=verify] [reason=cmdline] [primary-abi]"
+      ]
+    }
+  }
+}

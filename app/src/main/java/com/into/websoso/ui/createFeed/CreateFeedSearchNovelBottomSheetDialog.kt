@@ -118,7 +118,7 @@ class CreateFeedSearchNovelBottomSheetDialog :
         binding.ivCreateFeedSearchNovelLoading.visibility = View.VISIBLE
         binding.rvCreateFeedSearchNovelResult.visibility = View.INVISIBLE
         binding.clCreateFeedResultNotExist.visibility = View.INVISIBLE
-        binding.tvCreateFeedSearchNovelConnectButton.visibility = View.INVISIBLE
+        binding.flCreateFeedSearchNovelConnectButton.visibility = View.INVISIBLE
     }
 
     private fun updateView(uiState: SearchNovelUiState) {
@@ -126,8 +126,8 @@ class CreateFeedSearchNovelBottomSheetDialog :
         val hasSelected = uiState.novels.any { it.isSelected }
 
         when (hasSelected) {
-            true -> binding.tvCreateFeedSearchNovelConnectButton.visibility = View.VISIBLE
-            false -> binding.tvCreateFeedSearchNovelConnectButton.visibility = View.INVISIBLE
+            true -> binding.flCreateFeedSearchNovelConnectButton.visibility = View.VISIBLE
+            false -> binding.flCreateFeedSearchNovelConnectButton.visibility = View.INVISIBLE
         }
 
         when (uiState.novels.isEmpty()) {

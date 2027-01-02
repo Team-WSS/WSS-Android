@@ -23,4 +23,6 @@ dependencies {
     implementation(libs.okhttp)
 
     testImplementation(libs.junit)
+    // 서버 에러 응답(HttpException)을 테스트에서 만들기 위해 쓴다.
+    testImplementation(libs.retrofit)
 }

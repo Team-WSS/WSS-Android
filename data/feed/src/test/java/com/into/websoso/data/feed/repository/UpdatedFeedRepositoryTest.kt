@@ -1,6 +1,8 @@
 package com.into.websoso.data.feed.repository
 
+import com.into.websoso.core.network.datasource.feed.FeedApi
 import com.into.websoso.data.feed.model.FeedEntity
+import com.into.websoso.data.library.LibraryChanges
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -12,6 +14,29 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdatedFeedRepositoryTest {
+    @Test
+    fun `피드 삭제가 성공하면 서재 변경을 기록하고 거절되면 기록하지 않는다`() =
+        runTest {
+            val requests = mutableListOf<Long>()
+            val serverFeedIds = mutableSetOf(44L)
+            val feedApi = object : FeedApi by FakeFeedApi() {
+                override suspend fun deleteFeed(feedId: Long) {
+                    requests += feedId
+                    check(serverFeedIds.remove(feedId)) { "Unknown feed: $feedId" }
+                }
+            }
+            val repository = createRepository(feedApi, FakePendingFeedLikeStore())
+
+            val beforeDelete = LibraryChanges.checkpoint()
+            repository.saveRemovedFeed(44L)
+            assertEquals(true, LibraryChanges.changedSince(beforeDelete))
+
+            val beforeRetry = LibraryChanges.checkpoint()
+            repository.saveRemovedFeed(44L)
+            assertEquals(false, LibraryChanges.changedSince(beforeRetry))
+            assertEquals(listOf(44L, 44L), requests)
+        }
+
     @Test
     fun `좋아요를 누르고 동기화하면 서버 요청이 성공하고 대기 기록이 정리된다`() =
         runTest {

@@ -1,7 +1,7 @@
 [versions]
 # App Versioning
-versionCode = "10063"
-versionName = "1.10.4"
+versionCode = "10064"
+versionName = "1.10.5"
 
 # Gradle Plugin & Kotlin
 android-gradle-plugin = "8.13.2"

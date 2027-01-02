@@ -15,6 +15,7 @@ data class FeedDetailEntity(
     val novel: NovelEntity?,
     val images: List<String>,
     val imageCount: Int,
+    val collection: CollectionEntity?,
 ) {
     data class UserEntity(
         val id: Long,
@@ -33,4 +34,20 @@ data class FeedDetailEntity(
         val description: String,
         val feedWriterNovelRating: Float?,
     )
+
+    /**
+     * 피드에 연결된 컬렉션입니다. 연결하지 않은 피드는 이 값이 없습니다(null).
+     */
+    sealed interface CollectionEntity {
+        data class Available(
+            val id: Long,
+            val name: String,
+            val description: String?,
+            val novelCount: Int,
+            val novelImages: List<String>,
+        ) : CollectionEntity
+
+        /** 삭제·비공개·차단 등으로 볼 수 없는 컬렉션입니다. */
+        data object Unavailable : CollectionEntity
+    }
 }

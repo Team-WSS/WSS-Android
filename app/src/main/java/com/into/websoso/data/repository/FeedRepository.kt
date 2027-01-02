@@ -1,5 +1,6 @@
 package com.into.websoso.data.repository
 
+import com.into.websoso.data.library.LibraryChanges
 import com.into.websoso.data.mapper.toData
 import com.into.websoso.data.model.FeedEntity
 import com.into.websoso.data.model.FeedsEntity
@@ -46,7 +47,7 @@ class FeedRepository
 
         suspend fun saveRemovedFeed(feedId: Long) {
             runCatching {
-                feedApi.deleteFeed(feedId)
+                LibraryChanges.write { feedApi.deleteFeed(feedId) }
             }.onSuccess {
                 _cachedFeeds.removeIf { it.id == feedId }
             }

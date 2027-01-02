@@ -12,14 +12,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.paging.LoadState
-import androidx.paging.compose.LazyPagingItems
 import com.into.websoso.feature.library.model.NovelUiModel
 
 @Composable
 internal fun LibraryGridList(
-    novels: LazyPagingItems<NovelUiModel>,
+    itemCount: Int,
+    novelAt: (Int) -> NovelUiModel?,
     gridState: LazyGridState,
+    isAppending: Boolean,
     modifier: Modifier = Modifier,
     onItemClick: (NovelUiModel) -> Unit = {},
 ) {
@@ -31,8 +31,8 @@ internal fun LibraryGridList(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        items(novels.itemCount) { index ->
-            novels[index]?.let { novel ->
+        items(itemCount) { index ->
+            novelAt(index)?.let { novel ->
                 NovelGridListItem(
                     item = novel,
                     onItemClick = { onItemClick(novel) },
@@ -41,7 +41,7 @@ internal fun LibraryGridList(
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) {
-            if (novels.loadState.append is LoadState.Loading) {
+            if (isAppending) {
                 CircularProgressIndicator(modifier = Modifier.padding(16.dp))
             }
         }

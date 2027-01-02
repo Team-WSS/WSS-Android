@@ -1,6 +1,7 @@
 package com.into.websoso.feature.feed.model
 
 import com.into.websoso.core.common.extensions.orDefault
+import com.into.websoso.feature.feed.model.FeedUiModel.CollectionUiModel
 import com.into.websoso.feature.feed.model.FeedUiModel.NovelUiModel
 import com.into.websoso.feature.feed.model.FeedUiModel.UserUiModel
 import com.into.websoso.feed.model.Feed
@@ -23,6 +24,15 @@ fun Feed.toFeedUiModel(): FeedUiModel {
         null
     }
 
+    // 사용할 수 없는 컬렉션(삭제·비공개·차단)은 목록에서 숨긴다.
+    val collection = (linkedCollection as? Feed.LinkedCollection.Available)?.let {
+        CollectionUiModel(
+            id = it.id,
+            name = it.name,
+            novelCount = it.novelCount,
+        )
+    }
+
     return FeedUiModel(
         user = UserUiModel(
             id = user.id,
@@ -42,6 +52,7 @@ fun Feed.toFeedUiModel(): FeedUiModel {
         imageUrls = imageUrls.toImmutableList(),
         imageCount = imageCount,
         novel = novel,
+        collection = collection,
     )
 }
 
@@ -60,6 +71,7 @@ data class FeedUiModel(
     val imageUrls: ImmutableList<String> = persistentListOf(),
     val imageCount: Int = 0,
     val novel: NovelUiModel? = null,
+    val collection: CollectionUiModel? = null,
 ) {
     val isVisible: Boolean get() = !isSpoiler && imageUrls.isNotEmpty()
 
@@ -81,4 +93,11 @@ data class FeedUiModel(
         val isWriterRatingNoting: Boolean =
             feedWriterNovelRating == null || feedWriterNovelRating == 0f
     }
+
+    /** 피드에 연결한, 지금 볼 수 있는 컬렉션입니다. */
+    data class CollectionUiModel(
+        val id: Long = 0L,
+        val name: String = "",
+        val novelCount: Int = 0,
+    )
 }

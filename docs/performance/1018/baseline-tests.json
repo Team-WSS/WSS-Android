@@ -1,0 +1,127 @@
+{
+  "gradle_task": ":app:testDebugUnitTest",
+  "totals": {
+    "tests": 66,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "class": "com.into.websoso.ui.splash.SplashViewModelTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3dba849f6968fc3e12e49af07de3f1dfd344a573b5e52ab3fc44ff766cafe2e6",
+      "cases": [
+        "session lookup finishing in background waits for a recreated started collector and navigates once",
+        "an unhandled destination is retained and clearing Splash discards its requests",
+        "a deep link arriving during session lookup prevents transfer",
+        "clearing Splash during session lookup cancels preparation without a destination",
+        "missing session waits for minimum display and navigates to login without refreshing",
+        "slow authentication navigates when ready without another display delay",
+        "failed authentication preserves the minimum display and login destination",
+        "failed startup session lookup still navigates without a request ID",
+        "successful authentication starts Home requests during the minimum display after version approval",
+        "required update prevents authentication and navigation",
+        "clearing Splash cancels authentication and prevents late navigation",
+        "a deep link arriving after preparation discards requests and replaces the pending ID",
+        "failed navigation discards the untransferred request and destination",
+        "a deep link during the remaining minimum display cancels Home requests without early navigation",
+        "collection destination skips startup requests",
+        "clearing Splash during the remaining minimum display cancels Home requests and navigation"
+      ]
+    },
+    {
+      "class": "com.into.websoso.ui.main.home.HomeStartupRequestTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8f43edea8145f084dc606c0f12d1805d438b93eba677b16a21410f991664f604",
+      "cases": [
+        "session lookup failures after handoff fall back instead of surfacing a storage error",
+        "missing session or failed session lookup never starts content requests",
+        "consumer cancellation cancels its in flight request without cancelling its sibling",
+        "a superseded slow session lookup cannot replace a newer startup",
+        "session changes during handoff reject both an old result and an old failure",
+        "completed responses are delivered once and unrelated IDs cannot claim them",
+        "new startup cancels unclaimed work and discarding an old ID leaves the new work alone"
+      ]
+    },
+    {
+      "class": "com.into.websoso.ui.main.home.HomeViewModelTest",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "40555cfd6ec154ecca0990ab58eb5f94ab2bf26bad5b57cd6b98084616985a7c",
+      "cases": [
+        "preference change failure never restores previous content or empty and can be retried",
+        "profile edit invalidates both empty CTA and existing content while new preferences load",
+        "unauthorized and forbidden refreshes are not hidden by previously visible taste content",
+        "cleared owner never receives late data and reentry creates fresh state",
+        "prefetch failures use existing global failure policy without automatically retrying",
+        "refreshing while startup requests are pending does not start fallback requests in replaced jobs",
+        "feed refresh can recover after failed initial upper request and novel success alone does not recover",
+        "same preference refresh failures keep content or empty until a later success",
+        "actual view model publishes upper before taste and keeps unread notification",
+        "refresh replaces only its prefetched section and clearing Home cancels the remaining request",
+        "startup requests are consumed once and publish upper without waiting for taste",
+        "replacing an initial request does not turn its cancellation into complete initial success",
+        "initial taste failure does not count as complete success or let a later taste success clear global error",
+        "terms and permission state remain available after grouped publication",
+        "notification failure remains global while taste and upper responses complete",
+        "changed session and missing startup requests fall back to ordinary Home loading",
+        "partial recovery keeps later taste retry and feed refresh visible",
+        "all response orders retain received data and unread state without releasing upper content early",
+        "recovery during initial loading still waits for both upper results",
+        "unauthorized response stays global after later content success or retry",
+        "updateFeed and updateNovel retain other data and discard replaced taste results",
+        "forbidden taste response can be retried locally without requesting upper sections",
+        "early taste failure is stored while upper content still waits and retry preserves both upper lists",
+        "superseded refresh failure cannot restore invalidated taste or emit a refresh notice",
+        "actual retry is taste only rejects duplicate input and recovers empty without hiding upper",
+        "forbidden upper and unread failures do not prevent recovery in the same Home owner",
+        "initial complete success and feed refresh recover ordinary global failures but novel and notification success do not",
+        "feed failure can recover on next feed success without a global retry button",
+        "same preference empty refresh stays visibly empty until an empty or content response",
+        "a new Home owner after authentication recovery does not inherit the expired session failure"
+      ]
+    },
+    {
+      "class": "com.into.websoso.ui.main.home.HomeSectionReleaseTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "2423ca27c093dbec30d1d165cbf9ad78e2b608bf0d05c0672d7786f2ed8ea925",
+      "cases": [
+        "all section updates remain released once Home opens",
+        "upper content waits for both upper results but never for taste",
+        "recovery during initial loading keeps waiting for the missing upper result",
+        "a new Home owner starts with its own upper wait",
+        "taste updates never open Home before both upper results",
+        "recovery displaying partial content releases later section updates"
+      ]
+    },
+    {
+      "class": "com.into.websoso.ui.main.home.HomeSectionLoaderTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "7ccc13a6be5581a7b4a4fa89c93e0683abd1ceaa895daeb9a012887343fd2c51",
+      "cases": [
+        "ready sections publish before delayed taste",
+        "superseded response that ignores cancellation cannot overwrite latest result",
+        "retrying failed taste leaves in flight upper requests alone",
+        "one request failure does not cancel another section",
+        "leaving Home cancels every owned request without publishing errors",
+        "late failure from superseded request cannot hide new content",
+        "only unauthorized response is a session failure"
+      ]
+    }
+  ]
+}

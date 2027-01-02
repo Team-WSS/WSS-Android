@@ -15,4 +15,6 @@ dependencies {
     implementation(projects.data.library)
 
     implementation(libs.paging.compose)
+
+    testImplementation(libs.junit)
 }

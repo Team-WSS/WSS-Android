@@ -31,14 +31,30 @@ internal fun CollectionTabRow(
     onTabSelected: (CollectionTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    CollectionTabRow(
+        titles = CollectionTab.entries.map { stringResource(it.titleRes) },
+        selectedIndex = selectedTab.ordinal,
+        onTabSelected = { index -> onTabSelected(CollectionTab.entries[index]) },
+        modifier = modifier,
+    )
+}
+
+/** 탭 제목 목록으로 그리는 컬렉션 탭입니다. 컬렉션 불러오기 바텀시트도 같은 모양을 씁니다. */
+@Composable
+internal fun CollectionTabRow(
+    titles: List<String>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     SecondaryTabRow(
-        selectedTabIndex = selectedTab.ordinal,
+        selectedTabIndex = selectedIndex,
         modifier = modifier.fillMaxWidth(),
         containerColor = White,
         indicator = {
             TabRowDefaults.SecondaryIndicator(
                 modifier = Modifier.tabIndicatorOffset(
-                    selectedTabIndex = selectedTab.ordinal,
+                    selectedTabIndex = selectedIndex,
                     matchContentSize = false,
                 ),
                 height = 2.dp,
@@ -49,11 +65,11 @@ internal fun CollectionTabRow(
             HorizontalDivider(thickness = 1.dp, color = Gray70New)
         },
     ) {
-        CollectionTab.entries.forEach { tab ->
+        titles.forEachIndexed { index, title ->
             CollectionTabItem(
-                title = stringResource(tab.titleRes),
-                isSelected = tab == selectedTab,
-                onClick = { onTabSelected(tab) },
+                title = title,
+                isSelected = index == selectedIndex,
+                onClick = { onTabSelected(index) },
             )
         }
     }

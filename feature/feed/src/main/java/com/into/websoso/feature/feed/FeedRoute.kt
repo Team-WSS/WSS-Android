@@ -20,6 +20,7 @@ fun FeedRoute(
     onWriteClick: () -> Unit,
     onProfileClick: (userId: Long, isMyFeed: Boolean) -> Unit,
     onNovelClick: (novelId: Long) -> Unit,
+    onCollectionClick: (collectionId: Long) -> Unit,
     onContentClick: (feedId: Long, isLiked: Boolean) -> Unit,
     onFirstItemClick: (feedId: Long, isMyFeed: Boolean) -> Unit,
     onSecondItemClick: (feedId: Long, isMyFeed: Boolean) -> Unit,
@@ -55,6 +56,7 @@ fun FeedRoute(
             )
         },
         onNovelClick = onNovelClick,
+        onCollectionClick = onCollectionClick,
         onLikeClick = viewModel::updateLike,
         onContentClick = onContentClick,
         onFilterClick = {

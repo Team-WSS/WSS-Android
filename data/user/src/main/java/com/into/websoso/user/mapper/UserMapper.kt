@@ -1,5 +1,6 @@
 package com.into.websoso.user.mapper
 
+import com.into.websoso.core.network.datasource.feed.model.response.FeedCollectionResponseDto
 import com.into.websoso.core.network.datasource.user.model.MyProfileResponseDto
 import com.into.websoso.core.network.datasource.user.model.UserFeedsResponseDto
 import com.into.websoso.core.network.datasource.user.model.UserInfoResponseDto
@@ -34,7 +35,22 @@ fun UserFeedsResponseDto.UserFeedResponseDto.toData(): UserFeedsEntity.UserFeedE
         thumbnailUrl = this.thumbnailUrl,
         imageCount = this.imageCount,
         feedWriterNovelRating = this.feedWriterNovelRating,
+        collection = this.collection?.toData(),
     )
+
+/**
+ * 사용 가능하다고 해도 ID나 이름이 없으면 이동하거나 보여줄 수 없어 사용 불가로 봅니다.
+ */
+fun FeedCollectionResponseDto.toData(): UserFeedsEntity.UserFeedCollectionEntity {
+    val id = collectionId
+    val name = collectionName
+    if (isAvailable != true || id == null || name == null) return UserFeedsEntity.UserFeedCollectionEntity.Unavailable
+    return UserFeedsEntity.UserFeedCollectionEntity.Available(
+        id = id,
+        name = name,
+        novelCount = novelCount ?: 0,
+    )
+}
 
 fun UserInfoResponseDto.toData(): UserInfoEntity =
     UserInfoEntity(

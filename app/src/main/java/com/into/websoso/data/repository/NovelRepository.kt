@@ -1,5 +1,6 @@
 package com.into.websoso.data.repository
 
+import com.into.websoso.data.library.LibraryChanges
 import com.into.websoso.data.mapper.toData
 import com.into.websoso.data.model.ExploreResultEntity
 import com.into.websoso.data.model.ExploreResultEntity.NovelEntity
@@ -36,9 +37,11 @@ class NovelRepository
             novelId: Long,
             isInterest: Boolean,
         ) {
-            when (isInterest) {
-                true -> novelApi.postUserInterest(novelId)
-                false -> novelApi.deleteUserInterest(novelId)
+            LibraryChanges.write {
+                when (isInterest) {
+                    true -> novelApi.postUserInterest(novelId)
+                    false -> novelApi.deleteUserInterest(novelId)
+                }
             }
         }
 
